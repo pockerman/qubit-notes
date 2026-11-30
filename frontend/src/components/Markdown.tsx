@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { shownAs } from '../references'
 import type { Language } from '../programs'
 
@@ -112,18 +112,21 @@ function link(token: string): { label: string; href: string } {
   return { label: token.match(/>(.*)<\/a>$/i)![1], href: double ?? single }
 }
 
+// emphasis with underscores, __bold__ and _italic_, not within a word, so snake_case is shown as written
+const UNDERSCORES = String.raw`(?<![\p{L}\p{N}_])(?:__[^_\s](?:[^_]*[^_\s])?__|_[^_\s](?:[^_]*[^_\s])?_)(?![\p{L}\p{N}_])`
+
 /**
- * Inline **bold**, *italic*, `code`, [links](https://…) and <a href="https://…">links</a>, [[references]] and
- * $mathematics$, as React elements.
+ * Inline **bold** or __bold__, *italic* or _italic_, `code`, [links](https://…) and <a href="https://…">links</a>,
+ * [[references]] and $mathematics$, as React elements.
  */
 function inline(text: string, mark: Highlighter, image: ImageRenderer, reference: ReferenceRenderer): ReactNode[] {
   const parts: ReactNode[] = []
   const pattern = new RegExp(
-    String.raw`(\[\[[^[\]]+\]\]|!\[[^\]]*\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|` +
+    String.raw`(\[\[[^[\]]+\]\]|!\[[^\]]*\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|${UNDERSCORES}|` +
       // code in a run of backticks, closed by a run as long, e.g. `code` or ```code```
       '(?<!`)(?<ticks>`+)(?!`).+?(?<!`)\\k<ticks>(?!`)' +
       String.raw`|\[[^\]]+\]\([^)\s]+\)|${HTML_LINK.source}|${MATHS}|\\\$)`,
-    'g',
+    'gu',
   )
   let cursor = 0
   for (const match of text.matchAll(pattern)) {
@@ -138,7 +141,7 @@ function inline(text: string, mark: Highlighter, image: ImageRenderer, reference
     else if (token.startsWith('![')) {
       const [, alt, target] = token.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)!
       parts.push(image(imageSource(target), alt, at))
-    } else if (token.startsWith('**'))
+    } else if (token.startsWith('**') || token.startsWith('__'))
       parts.push(<strong key={at}>{inline(token.slice(2, -2), mark, image, reference)}</strong>)
     else if (token.startsWith('`')) {
       const ticks = match.groups!.ticks.length
@@ -171,6 +174,27 @@ function cells(row: string): string[] {
     .map((cell) => cell.trim().replace(/\\\|/g, '|'))
 }
 
+type ListItem = { indent: number; ordered: boolean; text: string }
+type ListNode = { item: ListItem; children: ListNode[] }
+
+/** the width of the space before a list item's marker, a tab as four spaces */
+function indentOf(space: string): number {
+  return space.replace(/\t/g, '    ').length
+}
+
+/** list items as a tree: an item indented more than the one before it is in that one's sublist */
+function nest(items: ListItem[]): ListNode[] {
+  const top: ListNode[] = []
+  const open: ListNode[] = []
+  for (const item of items) {
+    while (open.length && open[open.length - 1].item.indent >= item.indent) open.pop()
+    const node: ListNode = { item, children: [] }
+    ;(open.length ? open[open.length - 1].children : top).push(node)
+    open.push(node)
+  }
+  return top
+}
+
 type Props = {
   text: string
   // how much to lower headings, so they sit below the page's own; # becomes h(1 + headingOffset)
@@ -182,7 +206,7 @@ type Props = {
   editors?: { languages: Language[]; open: (language: Language, code: string) => void }
 }
 
-/** Markdown: headings, paragraphs, bullet and numbered lists, tables, code blocks, quotes, rules and mathematics. */
+/** Markdown: headings, paragraphs, bullet and numbered lists and their sublists, tables, code blocks, quotes, rules and mathematics. */
 export function Markdown({
   text,
   headingOffset = 3,
@@ -192,9 +216,28 @@ export function Markdown({
   editors,
 }: Props) {
   const blocks: ReactNode[] = []
-  let list: { ordered: boolean; items: string[] } | null = null
+  let list: ListItem[] | null = null
   let paragraph: string[] = []
   let quote: string[] = []
+
+  // items side by side, as one list or, where bullets turn to numbers or back, one list after another
+  const lists = (nodes: ListNode[]): ReactNode[] => {
+    const runs: ListNode[][] = []
+    for (const node of nodes) {
+      const run = runs[runs.length - 1]
+      if (run && run[0].item.ordered === node.item.ordered) run.push(node)
+      else runs.push([node])
+    }
+    return runs.map((run, r) => {
+      const items = run.map((node, i) => (
+        <li key={i}>
+          {inline(node.item.text, mark, image, reference)}
+          {node.children.length > 0 && lists(node.children)}
+        </li>
+      ))
+      return run[0].item.ordered ? <ol key={r}>{items}</ol> : <ul key={r}>{items}</ul>
+    })
+  }
 
   const flush = () => {
     if (paragraph.length) {
@@ -202,8 +245,7 @@ export function Markdown({
       paragraph = []
     }
     if (list) {
-      const items = list.items.map((item, i) => <li key={i}>{inline(item, mark, image, reference)}</li>)
-      blocks.push(list.ordered ? <ol key={blocks.length}>{items}</ol> : <ul key={blocks.length}>{items}</ul>)
+      blocks.push(<Fragment key={blocks.length}>{lists(nest(list))}</Fragment>)
       list = null
     }
     if (quote.length) {
@@ -301,8 +343,8 @@ export function Markdown({
     }
 
     const heading = line.match(/^(#{1,6})\s+(.*)$/)
-    const bullet = line.match(/^\s*[-*+]\s+(.*)$/)
-    const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/)
+    const bullet = line.match(/^(\s*)[-*+]\s+(.*)$/)
+    const numbered = line.match(/^(\s*)\d+[.)]\s+(.*)$/)
     const quoted = line.match(/^\s*>\s?(.*)$/)
     if (heading) {
       flush()
@@ -313,10 +355,10 @@ export function Markdown({
       flush()
       blocks.push(<hr key={blocks.length} />)
     } else if (bullet || numbered) {
-      const ordered = Boolean(numbered)
-      if (paragraph.length || quote.length || (list && list.ordered !== ordered)) flush()
-      list = list ?? { ordered, items: [] }
-      list.items.push((bullet ?? numbered)![1])
+      const [, space, text] = (bullet ?? numbered)!
+      if (paragraph.length || quote.length) flush()
+      list = list ?? []
+      list.push({ indent: indentOf(space), ordered: Boolean(numbered), text })
     } else if (quoted) {
       if (paragraph.length || list) flush()
       quote.push(quoted[1])
@@ -324,7 +366,7 @@ export function Markdown({
       flush()
     } else if (list && /^\s{2,}\S/.test(line)) {
       // a list item continued on the next line
-      list.items[list.items.length - 1] += ` ${line.trim()}`
+      list[list.length - 1].text += ` ${line.trim()}`
     } else {
       if (list || quote.length) flush()
       paragraph.push(line.trim())
