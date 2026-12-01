@@ -1,4 +1,9 @@
-# Qubit Notes
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/qubit-notes-dark.svg">
+    <img alt="Qubit Notes" src="docs/logo/qubit-notes-light.svg" width="330">
+  </picture>
+</h1>
 
 Qubit Notes is a study app. Students upload their study material, ask questions about it, and get answers that cite
 their sources. The assistant also keeps study sessions with memory, generates quizzes and flashcards, and schedules
