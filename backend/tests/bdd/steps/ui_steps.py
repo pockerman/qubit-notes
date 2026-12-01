@@ -1742,6 +1742,16 @@ def see_status_by_name(page):
     expect(brand.get_by_role("status")).to_be_visible()
 
 
+@then("I see the app's logo beside its name in the bar")
+def see_logo(page):
+    name = page.get_by_role("banner").get_by_role("heading", name="Qubit Notes")
+    expect(name).to_be_visible()
+    mark = name.locator("svg.logo-mark")
+    expect(mark).to_be_visible()
+    # hidden from screen readers, which read the name
+    expect(mark).to_have_attribute("aria-hidden", "true")
+
+
 @then("the browser's tab shows the app's icon")
 def tab_icon(page):
     icon = page.locator('link[rel="icon"]')

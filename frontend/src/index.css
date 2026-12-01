@@ -1012,6 +1012,30 @@ label.inline input {
   text-decoration: none;
 }
 
+/* the logo: the mark, then the name in lowercase, its second word lighter */
+.topbar h1 a,
+.public-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.logo-mark {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.wordmark {
+  text-transform: lowercase;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.wordmark > span {
+  font-weight: 400;
+}
+
 main {
   max-width: 72rem;
   margin: 0 auto;

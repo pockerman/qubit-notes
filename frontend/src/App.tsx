@@ -9,6 +9,7 @@ import {
   type AuthConfig,
   type Identity,
 } from './auth'
+import { LogoMark } from './components/Logo'
 import { NavigationMenu } from './components/NavigationMenu'
 import { PlatformStatus } from './components/PlatformStatus'
 import { Reader } from './components/Reader'
@@ -193,7 +194,12 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <h1>
-            <a href={href({ page: 'courses' })}>Qubit Notes</a>
+            <a href={href({ page: 'courses' })}>
+              <LogoMark />
+              <span className="wordmark">
+                Qubit <span>Notes</span>
+              </span>
+            </a>
           </h1>
           {api && <PlatformStatus api={api} />}
         </div>
