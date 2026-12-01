@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Qubit Notes: a Q on the bar's teal, its tail in the tangerine that marks what the student highlights -->
+  <!-- Qubit Notes: its initial as a qubit's state, |Q⟩, on the bar's teal, the bracket in the tangerine of highlights -->
   <rect width="64" height="64" rx="14" fill="#134e5e"/>
-  <circle cx="30" cy="30" r="15" fill="none" stroke="#ffffff" stroke-width="7"/>
-  <path d="M38 38l11 11" stroke="#fb923c" stroke-width="8" stroke-linecap="round"/>
+  <g transform="translate(4 4) scale(0.875)" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 12v40" stroke="#ffffff"/>
+    <circle cx="29" cy="31" r="12" stroke="#ffffff"/>
+    <path d="M35 38l6 7" stroke="#ffffff"/>
+    <path d="M48 12l9 20-9 20" stroke="#fb923c"/>
+  </g>
 </svg>
