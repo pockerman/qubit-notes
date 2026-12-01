@@ -187,7 +187,7 @@ Feature: Reading material in the browser
     And I have uploaded "fv-basics.txt" to "aeronautics/numerical-methods/finite-volumes"
     When I open the course "Aeronautics"
     And I open "fe-basics.txt" to read it
-    Then I am offered to mark it as finished
+    Then I am offered to mark it as finished, below the material
     When I mark it as finished
     Then I see it is finished
     When I open the course "Aeronautics"
@@ -201,7 +201,7 @@ Feature: Reading material in the browser
     Then I see my progress in the subject is 0%, "0 of 2 materials finished"
 
   Scenario: Go on to the next topic, and back
-    # "← Previous" and "Next →" are buttons under the material's title, either side of "Mark as finished"
+    # "← Previous" and "Next →" are buttons under the material's title
     Given I am signed in as "maria"
     And I have uploaded "fe-basics.txt" to "aeronautics/numerical-methods/finite-elements"
     And I have uploaded "fe-assembly.txt" to "aeronautics/numerical-methods/finite-elements"

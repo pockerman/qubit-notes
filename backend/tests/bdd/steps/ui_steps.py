@@ -2032,13 +2032,19 @@ def told_of_no_error(page):
 
 
 def _finish_button(page):
-    return _reading_order(page).get_by_role("button", name=re.compile("^(Mark as finished|✓ Finished)$"))
+    return page.get_by_role("button", name=re.compile("^(Mark as finished|✓ Finished)$"))
 
 
-@then("I am offered to mark it as finished")
+@then("I am offered to mark it as finished, below the material")
 def offered_to_finish(page):
-    expect(_finish_button(page)).to_have_text("Mark as finished")
-    expect(_finish_button(page)).to_have_attribute("aria-pressed", "false")
+    button = _finish_button(page)
+    expect(button).to_have_text("Mark as finished")
+    expect(button).to_have_attribute("aria-pressed", "false")
+    # under the material's text, not with "← Previous" and "Next →" under its title
+    expect(_reading_order(page).get_by_role("button", name="Mark as finished")).to_have_count(0)
+    text = page.get_by_role("article", name="Section text")
+    last = text.locator("section").last
+    assert button.bounding_box()["y"] >= last.bounding_box()["y"] + last.bounding_box()["height"]
 
 
 @when(parsers.re(r"I mark it as (?P<how>finished|not finished)$"))
