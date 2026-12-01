@@ -36,7 +36,7 @@ export function AddMaterialPage({ api, courseId, subject, topic }: Props) {
     <section className="add-material" aria-labelledby="add-title">
       <header className="page-header">
         <a
-          className="link"
+          className="button secondary back"
           href={href(subject && topic ? { page: 'topic', courseId, subject, topic } : { page: 'course', courseId })}
         >
           {subject && topic ? '← Back to the topic' : '← Back to the course'}

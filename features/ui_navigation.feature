@@ -4,8 +4,9 @@ Feature: The navigation bar
   I want the app's bar to show whether the platform is working and to keep its links in a menu
   So that it stays tidy, and an admin can fix what the platform is missing from where it shows
 
-  The bar has the app's name, with the platform's status next to it, and on the right "Signed in
-  as …" beside a menu of My courses, My papers, Reviews, Settings and Sign out. Settings opens a submenu of its views:
+  The bar has the app's name, with the platform's status next to it, and on the right a menu,
+  which says first who is signed in, "Signed in as …", then offers My courses, My papers, Reviews,
+  Settings and Sign out. Settings opens a submenu of its views:
   AI model (see Settings in the browser), Account (see My account in the browser) and Usage (see
   The AI's usage in the browser). Where the
   platform is degraded, its status can be opened to see why, in plain words. A missing key is
@@ -16,9 +17,9 @@ Feature: The navigation bar
   Scenario: The bar
     Given I am signed in as "maria"
     Then I see the platform's status next to the app's name
-    And I see "Signed in as maria" beside the menu
     When I open the menu
-    Then it offers "My courses, My papers, Reviews, Settings, Sign out"
+    Then I see "Signed in as maria" at the top of the menu
+    And it offers "My courses, My papers, Reviews, Settings, Sign out"
     When I open "Settings" in the menu
     Then it offers "AI model, Account, Usage" under "Settings"
 

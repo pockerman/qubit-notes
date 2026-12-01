@@ -181,7 +181,7 @@ export function CollectionPage({ api, collectionId }: { api: StudyApi; collectio
   return (
     <section className="topic-page collection-page" aria-labelledby="collection-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'papers' })}>
+        <a className="button secondary back" href={href({ page: 'papers' })}>
           ← My papers
         </a>
         <h2 id="collection-title">{collection.title}</h2>
@@ -351,7 +351,7 @@ export function CollectionMembersPage({ api, collectionId }: { api: StudyApi; co
   return (
     <section className="course" aria-labelledby="members-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'collection', collectionId })}>
+        <a className="button secondary back" href={href({ page: 'collection', collectionId })}>
           ← {collection.title}
         </a>
         <h2 id="members-title">Members of {collection.title}</h2>

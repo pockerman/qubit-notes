@@ -79,7 +79,7 @@ export function GeneratePage({ api, courseId, subject, topic }: Props) {
   return (
     <section className="generate-material" aria-labelledby="generate-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'topic', courseId, subject, topic })}>
+        <a className="button secondary back" href={href({ page: 'topic', courseId, subject, topic })}>
           ← Back to the topic
         </a>
         <h2 id="generate-title">

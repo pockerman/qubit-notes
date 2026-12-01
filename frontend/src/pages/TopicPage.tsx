@@ -91,7 +91,7 @@ export function TopicPage({ api, courseId, subject, topic }: Props) {
   return (
     <section className="topic-page" aria-labelledby="topic-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'subject', courseId, subject })}>
+        <a className="button secondary back" href={href({ page: 'subject', courseId, subject })}>
           ← Back to {subjectName}
         </a>
         <div className="title-row">

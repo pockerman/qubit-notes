@@ -123,7 +123,7 @@ export function WriteMaterialPage({ api, courseId, subject, topic, initial, choo
   return (
     <section className="write-material" aria-labelledby="write-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'topic', courseId, subject, topic })}>
+        <a className="button secondary back" href={href({ page: 'topic', courseId, subject, topic })}>
           ← Back to the topic
         </a>
         <h2 id="write-title">

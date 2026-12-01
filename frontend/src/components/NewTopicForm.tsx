@@ -9,6 +9,7 @@ export function NewTopicForm({
   inSubject,
   inSubjectName,
   onCreated,
+  onClose,
 }: {
   api: StudyApi
   course: Course
@@ -16,6 +17,8 @@ export function NewTopicForm({
   // what `inSubject` is called
   inSubjectName?: string
   onCreated: () => void
+  // closes the form, creating nothing
+  onClose: () => void
 }) {
   const [subject, setSubject] = useState(inSubject ?? '')
   const [topic, setTopic] = useState('')
@@ -36,8 +39,13 @@ export function NewTopicForm({
     }
   }
 
+  const label = inSubject ? `New topic in ${inSubjectName}` : 'New topic'
+
   return (
-    <form className="card" aria-label={inSubject ? `New topic in ${inSubjectName}` : 'New topic'} onSubmit={submit}>
+    <form className="card closable" aria-label={label} onSubmit={submit}>
+      <button type="button" className="icon close" aria-label="Close the form" onClick={onClose}>
+        ✕
+      </button>
       {!inSubject && (
         <label>
           Subject

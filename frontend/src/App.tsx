@@ -199,8 +199,7 @@ export default function App() {
         </div>
         {api && (
           <nav className="session" aria-label="Session">
-            <span>Signed in as {api.student}</span>
-            <NavigationMenu onSignOut={signOut} />
+            <NavigationMenu student={api.student} onSignOut={signOut} />
           </nav>
         )}
       </header>

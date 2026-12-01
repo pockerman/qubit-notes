@@ -188,7 +188,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
   return (
     <section className="subject-page" aria-labelledby="subject-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'course', courseId })}>
+        <a className="button secondary back" href={href({ page: 'course', courseId })}>
           ← Back to {course.title}
         </a>
         <div className="title-row">
@@ -317,6 +317,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
             setAddingTopic(false)
             load()
           }}
+          onClose={() => setAddingTopic(false)}
         />
       )}
 

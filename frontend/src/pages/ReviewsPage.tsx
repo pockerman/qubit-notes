@@ -108,7 +108,7 @@ export function ReviewsPage({ api, scope }: { api: StudyApi; scope?: ReviewScope
       <header className="page-header">
         {scope && (
           <a
-            className="link"
+            className="button secondary back"
             href={href({
               page: 'reviews',
               ...(chosen ? { scope: { courseId: scope.courseId, subject: scope.subject } } : {}),

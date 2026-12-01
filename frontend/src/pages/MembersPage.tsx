@@ -34,7 +34,7 @@ export function MembersPage({ api, courseId }: { api: StudyApi; courseId: string
   return (
     <section className="course" aria-labelledby="members-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'course', courseId: course.id })}>
+        <a className="button secondary back" href={href({ page: 'course', courseId: course.id })}>
           ← {course.title}
         </a>
         <h2 id="members-title">Members of {course.title}</h2>

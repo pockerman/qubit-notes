@@ -17,7 +17,16 @@ def _sign_in(page: Page, students, name: str) -> None:
         choose_from_menu(page, "Sign out")
     page.get_by_label("Your name").fill(students.id(name))
     page.get_by_role("button", name="Sign in").click()
-    expect(page.get_by_text(f"Signed in as {students.id(name)}")).to_be_visible()
+    expect_signed_in(page, students.id(name))
+
+
+def expect_signed_in(page: Page, student: str) -> None:
+    """the app says who is signed in at the top of its menu, which is opened to see it and closed again"""
+    menu = page.get_by_role("button", name="Menu")
+    menu.click()
+    expect(page.get_by_role("menu", name="Menu").get_by_text(f"Signed in as {student}")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("menu", name="Menu")).to_have_count(0)
 
 
 def choose_from_menu(page: Page, item: str) -> None:
@@ -145,7 +154,7 @@ def signed_in(page, students, name):
 
 @then(parsers.parse('I see that I am signed in as "{name}"'))
 def see_signed_in(page, students, name):
-    expect(page.get_by_text(f"Signed in as {students.id(name)}")).to_be_visible()
+    expect_signed_in(page, students.id(name))
 
 
 @then("I see that the platform is connected")
@@ -1733,11 +1742,36 @@ def see_status_by_name(page):
     expect(brand.get_by_role("status")).to_be_visible()
 
 
-@then(parsers.parse('I see "Signed in as {name}" beside the menu'))
-def see_signed_in_beside_menu(page, students, name):
-    session = page.get_by_role("navigation", name="Session")
-    expect(session.get_by_text(f"Signed in as {students.id(name)}")).to_be_visible()
-    expect(session.get_by_role("button", name="Menu")).to_be_visible()
+@then(parsers.parse('I see "Signed in as {name}" at the top of the menu'))
+def see_signed_in_in_menu(page, students, name):
+    menu = page.get_by_role("menu", name="Menu")
+    expect(menu.locator("> li").first).to_have_text(f"Signed in as {students.id(name)}")
+    # only in the menu, not on the bar beside it
+    expect(page.get_by_role("navigation", name="Session").get_by_text("Signed in as")).to_have_count(1)
+
+
+@when(parsers.re(r'I open "(?P<name>New subject|New topic|Add topic)"$'))
+def open_form(page, name):
+    # "Add topic" says which subject it adds to: "Add a topic to Fluid Dynamics"
+    label = re.compile("^Add a topic to ") if name == "Add topic" else re.compile(f"^{name}$")
+    page.get_by_role("button", name=label).click()
+
+
+@when(parsers.re(r'I close "(?P<name>[^"]+)" with its ✕$'))
+def close_form(page, name):
+    page.get_by_role("form", name=name).get_by_role("button", name="Close the form").click()
+
+
+@then(parsers.re(r'I don\'t see "(?P<name>New subject|New topic[^"]*)"$'))
+def form_closed(page, name):
+    expect(page.get_by_role("form", name=name)).to_have_count(0)
+
+
+@then(parsers.re(r'"(?P<name>← [^"]+)" looks like a button$'))
+def looks_like_a_button(page, name):
+    back = page.get_by_role("link", name=name)
+    expect(back).to_have_class(re.compile(r"\bbutton\b"))
+    expect(back).to_have_css("border-style", "solid")
 
 
 @when("I open the menu")
