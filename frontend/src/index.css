@@ -905,8 +905,7 @@ label.inline input {
   gap: 1rem;
 }
 
-/* the previous and the next material, above the text */
-/* below the material: "← Previous", "Mark as finished" and "Next →", as buttons */
+/* under the material's title: "← Previous" and "Next →", as buttons */
 .reading-order {
   display: flex;
   flex-wrap: wrap;
@@ -918,20 +917,26 @@ label.inline input {
   border-top: 1px solid var(--border);
 }
 
-.reading-order .finish {
-  margin: 0 auto;
+/* "Mark as finished", at the bottom of the material: under its last section, or its video */
+.finish-material {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  user-select: none;
 }
 
 /* not finished yet, it's the thing to do once the material is studied */
-.reading-order .finish:not(.finished) {
+.finish-material .finish:not(.finished) {
   color: var(--on-accent);
   background: var(--button);
   border-color: var(--button);
 }
 
 /* finished, it says so in the good colour, and can be pressed again to take it back */
-.reading-order .finish.finished,
-.reading-order .finish.finished:hover {
+.finish-material .finish.finished,
+.finish-material .finish.finished:hover {
   color: var(--good);
   border-color: var(--good);
   background: transparent;

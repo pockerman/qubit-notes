@@ -13,8 +13,8 @@ Feature: Finishing material, and a subject's progress
   material has nothing to finish, at 0%. A material that is deleted, or moved to another subject,
   takes its being finished with it.
 
-  Under a material's title, between "← Previous" and "Next →", "Mark as finished" marks it, and
-  "✓ Finished" takes it back. The subject's
+  At the bottom of a material, below its last section or its video, where the student is once
+  they have studied it, "Mark as finished" marks it, and "✓ Finished" takes it back. The subject's
   page shows its progress as a bar, e.g. "50% · 1 of 2 materials finished", and marks each of its
   topics, its lessons, whose materials are all finished.
 

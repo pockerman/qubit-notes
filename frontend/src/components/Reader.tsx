@@ -745,6 +745,19 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
     <NotesPanel notes={notes} onGoTo={goTo} onChange={changeNote} onDelete={deleteNote} />
   )
   const markdown = material?.content_type === 'text/markdown'
+  // at the bottom of the material, where the student is once they have studied it
+  const finishButton = material && !isPaper && finished !== null && (
+    <div className="finish-material">
+      <button
+        type="button"
+        className={finished ? 'secondary finish finished' : 'secondary finish'}
+        aria-pressed={finished}
+        onClick={toggleFinished}
+      >
+        {finished ? '✓ Finished' : 'Mark as finished'}
+      </button>
+    </div>
+  )
 
   return (
     <section
@@ -854,7 +867,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
           </p>
         )}
 
-        {material && !isPaper && (
+        {material && !isPaper && (neighbours?.previous || neighbours?.next) && (
           <nav className="reading-order" aria-label="Reading order">
             {neighbours?.previous && (
               <a
@@ -867,16 +880,6 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
               >
                 ← Previous: {neighbours.previous.name}
               </a>
-            )}
-            {finished !== null && (
-              <button
-                type="button"
-                className={finished ? 'secondary finish finished' : 'secondary finish'}
-                aria-pressed={finished}
-                onClick={toggleFinished}
-              >
-                {finished ? '✓ Finished' : 'Mark as finished'}
-              </button>
             )}
             {neighbours?.next && (
               <a
@@ -951,6 +954,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                 onCancel={() => setMoment(null)}
               />
             )}
+            {finishButton}
           </div>
           {beside}
         </div>
@@ -1013,6 +1017,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                 </section>
               )
             })}
+            {finishButton}
           </article>
 
           <div className="beside">{beside}</div>
