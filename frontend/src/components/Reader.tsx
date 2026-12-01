@@ -421,6 +421,8 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
   const [saved, setSaved] = useState<string | null>(null)
   // the materials before and after this one, to read on
   const [neighbours, setNeighbours] = useState<Neighbours | null>(null)
+  // whether the student has finished the material, once known
+  const [finished, setFinished] = useState<boolean | null>(null)
   // the course's topics, for what the material's subject and topic are called
   const [topics, setTopics] = useState<Topic[]>([])
   const video = useRef<HTMLVideoElement>(null)
@@ -525,6 +527,23 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
     if (isPaper) return
     api.neighbours(courseId, documentId).then(setNeighbours, () => setNeighbours(null))
   }, [api, courseId, documentId, isPaper])
+
+  useEffect(() => {
+    if (isPaper) return
+    setFinished(null)
+    api.progress(courseId, documentId).then(
+      (progress) => setFinished(progress.finished),
+      () => setFinished(null),
+    )
+  }, [api, courseId, documentId, isPaper])
+
+  async function toggleFinished() {
+    try {
+      setFinished((await api.finish(courseId, documentId, !finished)).finished)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
 
   useEffect(() => {
     if (isPaper) return
@@ -835,11 +854,11 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
           </p>
         )}
 
-        {material && neighbours && (neighbours.previous || neighbours.next) && (
+        {material && !isPaper && (
           <nav className="reading-order" aria-label="Reading order">
-            {neighbours.previous && (
+            {neighbours?.previous && (
               <a
-                className="previous"
+                className="button secondary previous"
                 href={href({
                   page: 'material',
                   courseId,
@@ -849,9 +868,19 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                 ← Previous: {neighbours.previous.name}
               </a>
             )}
-            {neighbours.next && (
+            {finished !== null && (
+              <button
+                type="button"
+                className={finished ? 'secondary finish finished' : 'secondary finish'}
+                aria-pressed={finished}
+                onClick={toggleFinished}
+              >
+                {finished ? '✓ Finished' : 'Mark as finished'}
+              </button>
+            )}
+            {neighbours?.next && (
               <a
-                className="next"
+                className="button secondary next"
                 href={href({
                   page: 'material',
                   courseId,

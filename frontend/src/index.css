@@ -1,14 +1,27 @@
+/* Deep teal and tangerine: teal for what is the app's (its bar, links, buttons), tangerine for what the student marks
+   (highlights) and what needs them */
 :root {
   --bg: #ffffff;
-  --surface: #f6f8fa;
-  --text: #1f2328;
-  --muted: #59636e;
-  --border: #d1d9e0;
-  --accent: #0969da;
-  --button: #0969da;
-  --good: #1a7f37;
-  --bad: #cf222e;
-  --hover: #eaeef2;
+  --surface: #eefafb;
+  --text: #0d2226;
+  --muted: #4f6a6f;
+  --border: #cfe8eb;
+  --accent: #0e7490;
+  --button: #0e7490;
+  /* text on the accent and on buttons */
+  --on-accent: #ffffff;
+  --good: #15803d;
+  --warn: #b45309;
+  --bad: #c2283b;
+  --hover: #ddf3f6;
+  --bar: #134e5e;
+  --bar-text: #ffffff;
+  --bar-muted: #cde9ee;
+  --bar-line: rgb(255 255 255 / 35%);
+  --tangerine: #fb923c;
+  /* a highlighted passage: the text stays dark on it in either theme */
+  --highlight: #fed7aa;
+  --highlight-text: #1f1206;
 
   font-family: system-ui, sans-serif;
   line-height: 1.5;
@@ -18,16 +31,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d1117;
-    --surface: #151b23;
-    --text: #e6edf3;
-    --muted: #9198a1;
-    --border: #3d444d;
-    --accent: #4493f8;
-    --button: #1f6feb;
-    --good: #3fb950;
-    --bad: #f85149;
-    --hover: #262c36;
+    --bg: #081619;
+    --surface: #0f2327;
+    --text: #e2f3f5;
+    --muted: #98b9be;
+    --border: #21434a;
+    --accent: #67e8f9;
+    --button: #0891b2;
+    --on-accent: #ffffff;
+    --good: #4ade80;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --hover: #16323a;
+    --bar: #0b3540;
+    --bar-text: #e2f3f5;
+    --bar-muted: #a9cfd6;
+    --bar-line: rgb(255 255 255 / 22%);
+    --tangerine: #fdba74;
+    --highlight: #fed7aa;
+    --highlight-text: #1f1206;
   }
 }
 
@@ -37,9 +59,25 @@
   box-sizing: border-box;
 }
 
+/* links are the app's teal, underlined only when pointed at, unless they're buttons */
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+a.button:hover {
+  text-decoration: none;
+}
+
 body {
   margin: 0;
   background: var(--bg);
+  /* the bar's colour reaches past the page's width, never past the window's */
+  overflow-x: clip;
 }
 
 .app {
@@ -54,7 +92,63 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+  padding: 4px 0 7px;
+  color: var(--bar-text);
+  /* above the page, so its menus open over it */
+  position: relative;
+  z-index: 20;
+}
+
+/* the bar's colour, with its tangerine edge, reaches both edges of the window, though its content keeps the page's
+   width */
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: var(--bar);
+  border-bottom: 3px solid var(--tangerine);
+}
+
+.topbar .session > span {
+  color: var(--bar-muted);
+}
+
+.topbar .navigation-menu > button:not([class]):not([role]):not([type='submit']) {
+  color: var(--bar-text);
+  background: transparent;
+  border-color: var(--bar-line);
+}
+
+.topbar .navigation-menu > button:not([class]):not([role]):not([type='submit']):hover,
+.topbar .navigation-menu > button:not([class]):not([role]):not([type='submit'])[aria-expanded='true'] {
+  color: var(--bar-text);
+  background: rgb(255 255 255 / 12%);
+  border-color: var(--bar-line);
+}
+
+.topbar .brand .badge,
+.topbar .platform-status > button.badge {
+  color: var(--bar-text);
+  border-color: var(--bar-line);
+  background: rgb(255 255 255 / 8%);
+}
+
+/* the platform's state, as a dot of its colour on the bar */
+.topbar .brand .badge.good::before,
+.topbar .brand .badge.bad::before,
+.topbar .platform-status > button.badge.bad::before {
+  content: '● ';
+}
+
+.topbar .brand .badge.good::before {
+  color: #86efac;
+}
+
+.topbar .brand .badge.bad::before,
+.topbar .platform-status > button.badge.bad::before {
+  color: #fecaca;
 }
 
 .topbar h1 {
@@ -198,7 +292,7 @@ button[type='submit'],
 a.button {
   border-color: var(--button);
   background: var(--button);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 button[type='submit']:hover:not(:disabled),
@@ -227,9 +321,9 @@ button.secondary[aria-pressed='true'],
 button.secondary[aria-pressed='true']:hover,
 button:not([class]):not([role]):not([type='submit'])[aria-pressed='true'],
 button:not([class]):not([role]):not([type='submit'])[aria-pressed='true']:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #ffffff;
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-accent);
 }
 
 button:focus-visible,
@@ -257,7 +351,7 @@ button.danger {
   border: 1px solid var(--bad);
   border-radius: 6px;
   background: var(--bad);
-  color: #ffffff;
+  color: var(--on-accent);
   cursor: pointer;
 }
 
@@ -271,7 +365,7 @@ button.secondary.danger {
 button.secondary.danger:hover:not(:disabled) {
   border-color: var(--bad);
   background: var(--bad);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 button.icon {
@@ -417,9 +511,9 @@ button.icon:hover {
 }
 
 .reader-actions button[aria-pressed='true'] {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
+  background: var(--button);
+  color: var(--on-accent);
+  border-color: var(--button);
 }
 
 /* the reader uses the whole width of the screen, so the text can be wide */
@@ -552,10 +646,10 @@ main:has(.reader) {
   margin-bottom: 0.75rem;
 }
 
-/* the passages with notes, and those highlighted, light yellow, the text dark on it in either theme */
+/* the passages with notes, and those highlighted, pale tangerine, the text dark on it in either theme */
 ::highlight(passages) {
-  background-color: #fff3a3;
-  color: #1f1f1f;
+  background-color: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .notes ul {
@@ -727,9 +821,9 @@ textarea {
 }
 
 .toggle button[aria-pressed='true'] {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
+  background: var(--button);
+  color: var(--on-accent);
+  border-color: var(--button);
 }
 
 .study-tools {
@@ -812,15 +906,44 @@ label.inline input {
 }
 
 /* the previous and the next material, above the text */
+/* below the material: "← Previous", "Mark as finished" and "Next →", as buttons */
 .reading-order {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin: 0.5rem 0;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.reading-order .finish {
+  margin: 0 auto;
+}
+
+/* not finished yet, it's the thing to do once the material is studied */
+.reading-order .finish:not(.finished) {
+  color: var(--on-accent);
+  background: var(--button);
+  border-color: var(--button);
+}
+
+/* finished, it says so in the good colour, and can be pressed again to take it back */
+.reading-order .finish.finished,
+.reading-order .finish.finished:hover {
+  color: var(--good);
+  border-color: var(--good);
+  background: transparent;
+  font-weight: 600;
 }
 
 .reading-order .next {
   margin-left: auto;
+}
+
+.reading-order .previous + .next {
+  margin-left: 0;
 }
 
 /* a subject's topics on its page, one a line: name, status, and the owners' actions */
@@ -1499,8 +1622,8 @@ main {
 
 .tools-menu [role='menuitemcheckbox']:hover,
 .tools-menu [role='menuitemcheckbox'][aria-checked='true'] {
-  background: var(--accent);
-  color: #fff;
+  background: var(--button);
+  color: var(--on-accent);
 }
 
 /* on a phone, a heading's or a topic's buttons go below it rather than past the edge of the screen */
@@ -1675,21 +1798,21 @@ main {
 }
 
 .exchange .assessment.understood-yes {
-  border-left-color: #2e7d32;
+  border-left-color: var(--good);
 }
 
 .exchange .assessment.understood-partly {
-  border-left-color: #b26a00;
+  border-left-color: var(--warn);
 }
 
 .exchange .assessment.understood-no {
-  border-left-color: #c62828;
+  border-left-color: var(--bad);
 }
 
 .comprehension .recording {
-  background: #c62828;
-  border-color: #c62828;
-  color: #fff;
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-accent);
 }
 
 /* a subject's GitHub repository, on its page */
@@ -1711,4 +1834,49 @@ main {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
+}
+
+/* a subject's progress: the share of its material the student has finished */
+.subject-progress {
+  display: grid;
+  gap: 4px;
+  /* a line of its own in the page's header, under the subject's name */
+  flex-basis: 100%;
+  max-width: 28rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--hover);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--button);
+  transition: width 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+}
+
+.progress-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.progress-text strong {
+  color: var(--text);
+}
+
+.topic-finished {
+  margin-left: 0.5rem;
+  white-space: nowrap;
 }

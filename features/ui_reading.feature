@@ -181,7 +181,27 @@ Feature: Reading material in the browser
     And "Ohm's law" links to "https://example.org/ohm"
     And "trap" is shown, but not as a link
 
+  Scenario: Mark what I've studied as finished
+    Given I am signed in as "maria"
+    And I have uploaded "fe-basics.txt" to "aeronautics/numerical-methods/finite-elements"
+    And I have uploaded "fv-basics.txt" to "aeronautics/numerical-methods/finite-volumes"
+    When I open the course "Aeronautics"
+    And I open "fe-basics.txt" to read it
+    Then I am offered to mark it as finished
+    When I mark it as finished
+    Then I see it is finished
+    When I open the course "Aeronautics"
+    And I open the subject "Numerical methods"
+    Then I see my progress in the subject is 50%, "1 of 2 materials finished"
+    And I see the topic "Finite elements" is finished
+    When I open "fe-basics.txt" to read it
+    And I mark it as not finished
+    And I open the course "Aeronautics"
+    And I open the subject "Numerical methods"
+    Then I see my progress in the subject is 0%, "0 of 2 materials finished"
+
   Scenario: Go on to the next topic, and back
+    # "← Previous" and "Next →" are buttons under the material's title, either side of "Mark as finished"
     Given I am signed in as "maria"
     And I have uploaded "fe-basics.txt" to "aeronautics/numerical-methods/finite-elements"
     And I have uploaded "fe-assembly.txt" to "aeronautics/numerical-methods/finite-elements"
