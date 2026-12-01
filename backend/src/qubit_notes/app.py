@@ -153,7 +153,9 @@ def create_app(
     app.state.conversions.resume()
     app.state.database = database
     app.state.notes = Notes(app.state.database, app.state.reading)
-    app.state.reading_progress = ReadingProgress(app.state.database, app.state.reading)
+    app.state.reading_progress = ReadingProgress(
+        app.state.database, app.state.reading, app.state.courses, app.state.materials
+    )
     app.state.materials.on_upload(app.state.topics.ensure)
     app.state.lessons = Lessons(
         database, platform, app.state.courses, app.state.topics, app.state.materials, app.state.images
@@ -273,6 +275,7 @@ def create_app(
         papers.router,
         images.router,
         reading.router,
+        reading.subjects_router,
         references.router,
         generating.router,
         notes.router,

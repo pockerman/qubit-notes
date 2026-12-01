@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Course, Material, Original, StudyApi, Subject, Topic } from '../api'
+import type { Course, Material, Original, StudyApi, Subject, SubjectProgress, Topic } from '../api'
 import { ComprehensionPanel } from '../components/ComprehensionPanel'
 import { LessonsForm } from '../components/LessonsForm'
 import { NewTopicForm } from '../components/NewTopicForm'
@@ -19,6 +19,8 @@ const SUBJECT = 'the subject'
 export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseId: string; subject: string }) {
   const [course, setCourse] = useState<Course | null | undefined>(undefined)
   const [materials, setMaterials] = useState<Material[]>([])
+  // how much of the subject's material the student has finished
+  const [progress, setProgress] = useState<SubjectProgress | null>(null)
   const [topics, setTopics] = useState<Topic[]>([])
   const [subjects, setSubjects] = useState<Subject[] | null>(null)
   // the documents its lessons were made from
@@ -55,12 +57,14 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
       api.topics(course.name),
       api.subjects(course.name),
       api.originals(course.name, subject),
+      api.subjectProgress(course.id, subject),
     ]).then(
-      ([m, t, s, o]) => {
+      ([m, t, s, o, p]) => {
         setMaterials(m.filter((material) => material.subject === subject))
         setTopics(t)
         setSubjects(s)
         setOriginals(o)
+        setProgress(p)
       },
       (e: Error) => setError(e.message),
     )
@@ -217,6 +221,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
             </button>
           )}
         </div>
+        {progress && <SubjectProgressBar progress={progress} subjectName={subjectName} />}
         {renaming === SUBJECT && (
           <RenameForm name={subjectName} onRename={renameSubject} onCancel={() => setRenaming(null)} />
         )}
@@ -328,6 +333,11 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
                     <header className="topic-header">
                       <h4>
                         <a href={href({ page: 'topic', courseId, subject, topic })}>{name}</a>
+                        {progress &&
+                          items.length > 0 &&
+                          items.every((m) => progress.finished_documents.includes(m.document_id)) && (
+                            <span className="badge good topic-finished">✓ Finished</span>
+                          )}
                       </h4>
                       <span className={`badge ${status.bad ? 'bad' : ''}`} aria-label={`Status of ${name}`}>
                         {status.label}
@@ -432,5 +442,27 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
         )}
       </div>
     </section>
+  )
+}
+
+/** How much of the subject's material the student has finished, as a bar (features/finishing_material.feature). */
+function SubjectProgressBar({ progress, subjectName }: { progress: SubjectProgress; subjectName: string }) {
+  const { percent, finished, materials } = progress
+  return (
+    <div className="subject-progress">
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-label={`Your progress in ${subjectName}`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className="progress-fill" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="progress-text">
+        <strong>{percent}%</strong> · {finished} of {materials} {materials === 1 ? 'material' : 'materials'} finished
+      </p>
+    </div>
   )
 }

@@ -390,6 +390,17 @@ export type ReviewRecord = {
 export type ReadingProgress = {
   sections: number
   opened: number[]
+  // whether the student has said they have studied it
+  finished: boolean
+}
+
+/** How many of a subject's materials the student has finished, of all of them (features/finishing_material.feature). */
+export type SubjectProgress = {
+  materials: number
+  finished: number
+  // rounded down, so 100 is every material finished
+  percent: number
+  finished_documents: string[]
 }
 
 /** Tokens the AI has used, and in how many calls to it. */
@@ -619,6 +630,20 @@ export class StudyApi {
 
   /** The section at the position, followed by its subsections. */
   /** Tells the app the student was shown the section; the answer is what they have opened of the material. */
+  /** What the student has opened of the material, and whether they have finished it. */
+  progress(courseId: string, documentId: string): Promise<ReadingProgress> {
+    return this.request(`${this.materialPath(courseId, documentId)}/progress`)
+  }
+
+  /** The student has studied the material, or, with `done` false, takes back that they have. */
+  finish(courseId: string, documentId: string, done: boolean): Promise<ReadingProgress> {
+    return this.request(`${this.materialPath(courseId, documentId)}/finished`, { method: done ? 'PUT' : 'DELETE' })
+  }
+
+  subjectProgress(courseId: string, subject: string): Promise<SubjectProgress> {
+    return this.request(`/courses/${encodeURIComponent(courseId)}/subjects/${encodeURIComponent(subject)}/progress`)
+  }
+
   openedSection(courseId: string, documentId: string, position: number): Promise<ReadingProgress> {
     return this.request(`${this.materialPath(courseId, documentId)}/sections/${position}/opened`, { method: 'POST' })
   }

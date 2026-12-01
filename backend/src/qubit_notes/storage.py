@@ -287,6 +287,16 @@ section_opens = Table(
     Column("opened_at", DateTime(timezone=True), nullable=False, index=True),
 )
 
+# the materials each student has said they have studied (features/finishing_material.feature)
+finished_materials = Table(
+    "finished_materials",
+    metadata,
+    Column("student", String, primary_key=True),
+    Column("course_id", String, nullable=False, index=True),
+    Column("document_id", String, primary_key=True, index=True),
+    Column("finished_at", DateTime(timezone=True), nullable=False),
+)
+
 flashcard_decks = Table(
     "flashcard_decks",
     metadata,

@@ -576,12 +576,20 @@ HIGHLIGHTED = """() => [...(CSS.highlights.get('passages') ?? [])]
 @then(parsers.parse('the passage "{passage}" is highlighted'))
 def passage_highlighted(page, passage):
     page.wait_for_function(f"({HIGHLIGHTED})().includes({passage!r})")
-    # painted light yellow
+    # painted pale tangerine: the rule's colour, as the page resolves it
     background = page.evaluate(
-        """() => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
-            .find((rule) => rule.selectorText === '::highlight(passages)')?.style.backgroundColor"""
+        """() => {
+            const declared = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+                .find((rule) => rule.selectorText === '::highlight(passages)')?.style.backgroundColor
+            const probe = document.createElement('span')
+            probe.style.backgroundColor = declared
+            document.body.append(probe)
+            const resolved = getComputedStyle(probe).backgroundColor
+            probe.remove()
+            return resolved
+        }"""
     )
-    assert background == "rgb(255, 243, 163)", background
+    assert background == "rgb(254, 215, 170)", background
 
 
 # the assistant
@@ -2018,3 +2026,46 @@ def not_offered_account_changes(page):
 @then("I am told of no error")
 def told_of_no_error(page):
     expect(page.get_by_role("alert")).to_have_count(0)
+
+
+# finishing material (features/finishing_material.feature)
+
+
+def _finish_button(page):
+    return _reading_order(page).get_by_role("button", name=re.compile("^(Mark as finished|✓ Finished)$"))
+
+
+@then("I am offered to mark it as finished")
+def offered_to_finish(page):
+    expect(_finish_button(page)).to_have_text("Mark as finished")
+    expect(_finish_button(page)).to_have_attribute("aria-pressed", "false")
+
+
+@when(parsers.re(r"I mark it as (?P<how>finished|not finished)$"))
+def mark_it(page, how):
+    button = _finish_button(page)
+    expect(button).to_have_attribute("aria-pressed", "false" if how == "finished" else "true")
+    button.click()
+    expect(button).to_have_attribute("aria-pressed", "true" if how == "finished" else "false")
+
+
+@then("I see it is finished")
+def see_it_finished(page):
+    expect(_finish_button(page)).to_have_text("✓ Finished")
+
+
+@then(parsers.re(r'I see my progress in the subject is (?P<percent>\d+)%, "(?P<text>[^"]+)"$'))
+def see_subject_progress(page, percent, text):
+    bar = page.get_by_role("progressbar", name=re.compile("^Your progress in "))
+    expect(bar).to_have_attribute("aria-valuenow", percent)
+    expect(page.locator(".subject-progress")).to_contain_text(f"{percent}% · {text}")
+
+
+@then(parsers.re(r'I see the topic "(?P<topic>[^"]+)" is finished$'))
+def see_topic_finished(page, topic):
+    row = (
+        page.get_by_role("list", name=re.compile("^Topics of "))
+        .get_by_role("listitem")
+        .filter(has=page.get_by_role("link", name=topic, exact=True))
+    )
+    expect(row.locator(".topic-finished")).to_have_text("✓ Finished")
