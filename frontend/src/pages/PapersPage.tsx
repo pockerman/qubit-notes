@@ -4,6 +4,7 @@ import { LibraryTabs } from '../components/LibraryTabs'
 import { RenameForm } from '../components/RenameForm'
 import { slug } from '../names'
 import { href, navigate } from '../router'
+import { Icon } from '../components/Icon'
 
 function NewCollectionForm({ api, onCancel }: { api: StudyApi; onCancel: () => void }) {
   const [name, setName] = useState('')
@@ -77,6 +78,7 @@ export function PapersPage({ api }: { api: StudyApi }) {
         <h2 id="papers-title">My papers</h2>
         {!creating && (
           <button type="button" onClick={() => setCreating(true)}>
+            <Icon name="add" />
             Create new collection
           </button>
         )}
@@ -117,6 +119,7 @@ export function PapersPage({ api }: { api: StudyApi }) {
                   aria-label={`Rename ${collection.title}`}
                   onClick={() => setRenaming(renaming === collection.id ? null : collection.id)}
                 >
+                  <Icon name="rename" />
                   Rename
                 </button>
               )}

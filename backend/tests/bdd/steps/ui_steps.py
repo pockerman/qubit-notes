@@ -1742,6 +1742,35 @@ def see_status_by_name(page):
     expect(brand.get_by_role("status")).to_be_visible()
 
 
+@then("the browser's tab shows the app's icon")
+def tab_icon(page):
+    icon = page.locator('link[rel="icon"]')
+    expect(icon).to_have_attribute("href", "/favicon.svg")
+    served = page.request.get("/favicon.svg")
+    assert served.ok and "<svg" in served.text(), served.status
+
+
+def _has_icon_first(item) -> None:
+    """an icon before the item's words, hidden from screen readers, so its name stays its words"""
+    icon = item.locator("svg.icon-svg").first
+    expect(icon).to_have_attribute("aria-hidden", "true")
+    assert item.evaluate("e => e.firstElementChild && e.firstElementChild.matches('svg.icon-svg')"), item
+
+
+@then(parsers.re(r'each of "(?P<items>[^"]+)" in the menu has an icon before its words$'))
+def menu_items_have_icons(page, items):
+    menu = page.get_by_role("menu", name="Menu")
+    for name in items.split(", "):
+        _has_icon_first(menu.get_by_role("menuitem", name=name, exact=True))
+
+
+@then(parsers.re(r'each of "(?P<items>[^"]+)" has an icon before its words$'))
+def buttons_have_icons(page, items):
+    for name in items.split(", "):
+        item = page.get_by_role("button", name=name, exact=True).or_(page.get_by_role("link", name=name, exact=True))
+        _has_icon_first(item.first)
+
+
 @then(parsers.parse('I see "Signed in as {name}" at the top of the menu'))
 def see_signed_in_in_menu(page, students, name):
     menu = page.get_by_role("menu", name="Menu")

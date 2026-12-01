@@ -4,6 +4,7 @@ import { LibraryTabs } from '../components/LibraryTabs'
 import { RenameForm } from '../components/RenameForm'
 import { slug } from '../names'
 import { href, navigate } from '../router'
+import { Icon } from '../components/Icon'
 
 function NewCourseForm({ api, onCancel }: { api: StudyApi; onCancel: () => void }) {
   const [name, setName] = useState('')
@@ -71,6 +72,7 @@ export function CoursesPage({ api }: { api: StudyApi }) {
         <h2 id="courses-title">My courses</h2>
         {!creating && (
           <button type="button" onClick={() => setCreating(true)}>
+            <Icon name="add" />
             Create new course
           </button>
         )}
@@ -110,6 +112,7 @@ export function CoursesPage({ api }: { api: StudyApi }) {
                   aria-label={`Rename ${course.title}`}
                   onClick={() => setRenaming(renaming === course.id ? null : course.id)}
                 >
+                  <Icon name="rename" />
                   Rename
                 </button>
               )}

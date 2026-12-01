@@ -1891,3 +1891,19 @@ main {
   margin-left: 0.5rem;
   white-space: nowrap;
 }
+
+/* an icon before a button's or a menu item's words, in their colour (components/Icon.tsx) */
+.icon-svg {
+  flex: none;
+  margin-right: 0.4em;
+  vertical-align: -0.14em;
+}
+
+/* the buttons laid out in a row with a gap of their own need no margin besides */
+button[type='submit'] > .icon-svg,
+a.button > .icon-svg,
+button.secondary > .icon-svg,
+button.icon > .icon-svg,
+button:not([class]):not([role]):not([type='submit']) > .icon-svg {
+  margin-right: 0;
+}

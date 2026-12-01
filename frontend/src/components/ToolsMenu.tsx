@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Tool } from '../api'
+import { Icon } from './Icon'
 
 type Props = {
   // the tools attached to the material's subject
@@ -40,6 +41,7 @@ export function ToolsMenu({ tools, open, onOpen, className }: Props) {
         aria-pressed={open !== null}
         onClick={() => setExpanded(!expanded)}
       >
+        <Icon name="code" />
         Tools ▾
       </button>
       {expanded && (

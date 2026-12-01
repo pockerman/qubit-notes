@@ -5,6 +5,7 @@ import { addAtEnd, replaceSection, sectionsOf, withReferences } from '../writing
 import { Markdown } from './Markdown'
 import { ProviderChoice } from './ProviderChoice'
 import { Thumbs } from './Thumbs'
+import { Icon } from './Icon'
 
 type Props = {
   api: StudyApi
@@ -203,6 +204,7 @@ export function WritingAssistant({ api, courseId, subject, topic, text, setText,
           Search the web
         </label>
         <button type="submit" disabled={asking !== null || !request.trim()}>
+          <Icon name="ask" />
           Ask
         </button>
       </form>

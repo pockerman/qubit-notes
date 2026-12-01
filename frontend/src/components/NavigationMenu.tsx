@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { href } from '../router'
+import { Icon } from './Icon'
 
 /** The app's menu: who is signed in, then My courses, My papers, Reviews, Settings, which opens a submenu of its
 views, and Sign out. */
@@ -34,6 +35,7 @@ export function NavigationMenu({ student, onSignOut }: { student: string; onSign
   return (
     <div className="navigation-menu" ref={menu}>
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+        <Icon name="menu" />
         Menu ▾
       </button>
       {open && (
@@ -43,16 +45,19 @@ export function NavigationMenu({ student, onSignOut }: { student: string; onSign
           </li>
           <li role="none">
             <a role="menuitem" href={href({ page: 'courses' })} onClick={() => setOpen(false)}>
+              <Icon name="book" />
               My courses
             </a>
           </li>
           <li role="none">
             <a role="menuitem" href={href({ page: 'papers' })} onClick={() => setOpen(false)}>
+              <Icon name="paper" />
               My papers
             </a>
           </li>
           <li role="none">
             <a role="menuitem" href={href({ page: 'reviews' })} onClick={() => setOpen(false)}>
+              <Icon name="cards" />
               Reviews
             </a>
           </li>
@@ -65,22 +70,26 @@ export function NavigationMenu({ student, onSignOut }: { student: string; onSign
               aria-expanded={settingsOpen}
               onClick={() => setSettingsOpen(!settingsOpen)}
             >
+              <Icon name="settings" />
               Settings
             </button>
             {settingsOpen && (
               <ul className="submenu" role="menu" aria-label="Settings">
                 <li role="none">
                   <a role="menuitem" href={href({ page: 'settings', view: 'ai-model' })} onClick={() => setOpen(false)}>
+                    <Icon name="ai" />
                     AI model
                   </a>
                 </li>
                 <li role="none">
                   <a role="menuitem" href={href({ page: 'settings', view: 'account' })} onClick={() => setOpen(false)}>
+                    <Icon name="account" />
                     Account
                   </a>
                 </li>
                 <li role="none">
                   <a role="menuitem" href={href({ page: 'settings', view: 'usage' })} onClick={() => setOpen(false)}>
+                    <Icon name="usage" />
                     Usage
                   </a>
                 </li>
@@ -97,6 +106,7 @@ export function NavigationMenu({ student, onSignOut }: { student: string; onSign
                 onSignOut()
               }}
             >
+              <Icon name="signOut" />
               Sign out
             </button>
           </li>

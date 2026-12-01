@@ -14,6 +14,22 @@ Feature: The navigation bar
   admin is told to head to Settings to give it, with a link to its AI model view (see Settings in
   the browser); anyone else is told to ask an admin.
 
+  The app has an icon of its own, a Q on the bar's teal, in the browser's tab and on a phone's home
+  screen. Its buttons and menu items have a small icon before their words, in their colour: the
+  words stay, and are what the button is called, so the icon only helps the eye find it.
+
+  Scenario: The app's icon, in the browser's tab
+    Given I am signed in as "maria"
+    Then the browser's tab shows the app's icon
+
+  Scenario: Icons beside the words
+    Given I am signed in as "maria"
+    And I have created the course "aeronautics"
+    When I open the menu
+    Then each of "My courses, My papers, Reviews, Settings, Sign out" in the menu has an icon before its words
+    When I open the course "Aeronautics"
+    Then each of "Add material, New subject, New topic, Members" has an icon before its words
+
   Scenario: The bar
     Given I am signed in as "maria"
     Then I see the platform's status next to the app's name

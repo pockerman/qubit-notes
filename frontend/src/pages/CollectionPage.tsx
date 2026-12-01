@@ -4,6 +4,7 @@ import { Assistant } from '../components/Assistant'
 import { Members } from '../components/Members'
 import { href, navigate } from '../router'
 import { STATUS_LABEL } from '../status'
+import { Icon } from '../components/Icon'
 
 // where a collection's papers are, in it: the assistant on this topic is the assistant on the whole collection
 const PAPERS = { subject: 'papers', topic: 'papers' }
@@ -204,6 +205,7 @@ export function CollectionPage({ api, collectionId }: { api: StudyApi; collectio
             </form>
           )}
           <a className="button secondary" href={href({ page: 'collection-members', collectionId })}>
+            <Icon name="members" />
             Members
           </a>
           {isCreator && !confirmingDelete && (
@@ -296,6 +298,7 @@ export function CollectionPage({ api, collectionId }: { api: StudyApi; collectio
                           aria-label={`Delete ${details.title}`}
                           onClick={() => remove(paper)}
                         >
+                          <Icon name="delete" />
                           Delete
                         </button>
                       </span>
