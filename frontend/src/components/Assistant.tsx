@@ -4,6 +4,7 @@ import { href } from '../router'
 import { Markdown } from './Markdown'
 import { ProviderChoice } from './ProviderChoice'
 import { Thumbs } from './Thumbs'
+import { Icon } from './Icon'
 
 type Props = {
   api: StudyApi
@@ -379,6 +380,7 @@ export function Assistant({ api, where, label, onClose }: Props) {
           />
         </label>
         <button type="submit" disabled={asking !== null || !question.trim()}>
+          <Icon name="ask" />
           Ask
         </button>
       </form>

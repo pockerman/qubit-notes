@@ -4,6 +4,7 @@ import { NewTopicForm } from '../components/NewTopicForm'
 import { RenameForm } from '../components/RenameForm'
 import { ToolChoice } from '../components/ToolChoice'
 import { href, navigate } from '../router'
+import { Icon } from '../components/Icon'
 
 // a subject, before any of its topics
 function NewSubjectForm({
@@ -132,6 +133,7 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
               aria-label={`Rename ${course.title}`}
               onClick={() => setRenaming(renaming === COURSE ? null : COURSE)}
             >
+              <Icon name="rename" />
               Rename
             </button>
           )}
@@ -153,21 +155,26 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
           {isOwner && (
             <>
               <a className="button" href={href({ page: 'add', courseId: course.id, subject: '', topic: '' })}>
+                <Icon name="upload" />
                 Add material
               </a>
               <button type="button" className="secondary" onClick={() => setAddingSubject(!addingSubject)}>
+                <Icon name="newSubject" />
                 New subject
               </button>
               <button type="button" className="secondary" onClick={() => setAddingTopic(!addingTopic)}>
+                <Icon name="newTopic" />
                 New topic
               </button>
             </>
           )}
           <a className="button secondary" href={href({ page: 'members', courseId: course.id })}>
+            <Icon name="members" />
             Members
           </a>
           {isCreator && !confirmingDelete && (
             <button type="button" className="secondary danger" onClick={() => setConfirmingDelete(true)}>
+              <Icon name="delete" />
               Delete course
             </button>
           )}
@@ -238,6 +245,7 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
                       aria-label={`Rename ${name}`}
                       onClick={() => setRenaming(renaming === subject ? null : subject)}
                     >
+                      <Icon name="rename" />
                       Rename
                     </button>
                   )}

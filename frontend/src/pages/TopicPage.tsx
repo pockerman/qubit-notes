@@ -7,6 +7,7 @@ import { namesOf } from '../names'
 import { takeNotice } from '../notices'
 import { href } from '../router'
 import { STATUS_LABEL } from '../status'
+import { Icon } from '../components/Icon'
 
 type Props = { api: StudyApi; courseId: string; subject: string; topic: string }
 
@@ -105,6 +106,7 @@ export function TopicPage({ api, courseId, subject, topic }: Props) {
               aria-label={`Rename ${name}`}
               onClick={() => setRenaming(!renaming)}
             >
+              <Icon name="rename" />
               Rename
             </button>
           )}
@@ -128,6 +130,7 @@ export function TopicPage({ api, courseId, subject, topic }: Props) {
                 href={href({ page: 'add', courseId, subject, topic })}
                 aria-label={`Add material to ${name}`}
               >
+                <Icon name="upload" />
                 Add material
               </a>
               <a
@@ -135,6 +138,7 @@ export function TopicPage({ api, courseId, subject, topic }: Props) {
                 href={href({ page: 'write', courseId, subject, topic })}
                 aria-label={`Write material in ${name}`}
               >
+                <Icon name="write" />
                 Write material
               </a>
               {materials.length > 0 && (
@@ -143,6 +147,7 @@ export function TopicPage({ api, courseId, subject, topic }: Props) {
                   href={href({ page: 'generate', courseId, subject, topic })}
                   aria-label={`Generate material in ${name}`}
                 >
+                  <Icon name="ai" />
                   Generate material
                 </a>
               )}
@@ -241,6 +246,7 @@ export function TopicPage({ api, courseId, subject, topic }: Props) {
                       aria-label={`Delete ${material.filename}`}
                       onClick={() => remove(material)}
                     >
+                      <Icon name="delete" />
                       Delete
                     </button>
                   )}

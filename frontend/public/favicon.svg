@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Qubit Notes: a Q on the bar's teal, its tail in the tangerine that marks what the student highlights -->
+  <rect width="64" height="64" rx="14" fill="#134e5e"/>
+  <circle cx="30" cy="30" r="15" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <path d="M38 38l11 11" stroke="#fb923c" stroke-width="8" stroke-linecap="round"/>
+</svg>

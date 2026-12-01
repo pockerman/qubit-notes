@@ -10,6 +10,7 @@ import { namesOf } from '../names'
 import { ToolChoice } from '../components/ToolChoice'
 import { href, navigate } from '../router'
 import { topicStatus } from '../status'
+import { Icon } from '../components/Icon'
 
 // what `renaming` is when it's the subject being renamed: no topic id has a space
 const SUBJECT = 'the subject'
@@ -200,10 +201,12 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
               aria-label={`Rename ${subjectName}`}
               onClick={() => setRenaming(renaming === SUBJECT ? null : SUBJECT)}
             >
+              <Icon name="rename" />
               Rename
             </button>
           )}
           <button type="button" className="secondary" disabled={zipping} onClick={downloadZip}>
+            <Icon name="download" />
             {zipping ? 'Preparing the zip…' : 'Download as zip'}
           </button>
           <button
@@ -213,6 +216,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
             aria-expanded={showingRepository}
             onClick={() => setShowingRepository(!showingRepository)}
           >
+            <Icon name="repository" />
             Repository
           </button>
           {ready && (
@@ -233,6 +237,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
               aria-label={`Add a topic to ${subjectName}`}
               onClick={() => setAddingTopic(!addingTopic)}
             >
+              <Icon name="newTopic" />
               Add topic
             </button>
             <button
@@ -241,6 +246,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
               aria-label={`Make lessons in ${subjectName} from a document`}
               onClick={() => setMakingLessons(!makingLessons)}
             >
+              <Icon name="lessons" />
               Make lessons from a document
             </button>
             <button
@@ -250,6 +256,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
               aria-expanded={choosingTools}
               onClick={() => setChoosingTools(!choosingTools)}
             >
+              <Icon name="code" />
               Tools
             </button>
             {of.length === 0 && (
@@ -259,6 +266,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
                 aria-label={`Delete ${subjectName}`}
                 onClick={deleteSubject}
               >
+                <Icon name="delete" />
                 Delete
               </button>
             )}
@@ -385,6 +393,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
                             aria-label={`Rename ${name}`}
                             onClick={() => setRenaming(renaming === topic ? null : topic)}
                           >
+                            <Icon name="rename" />
                             Rename
                           </button>
                           <button
@@ -393,6 +402,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
                             aria-label={`Delete ${name}`}
                             onClick={() => setDeletingTopic(topic)}
                           >
+                            <Icon name="delete" />
                             Delete
                           </button>
                         </span>

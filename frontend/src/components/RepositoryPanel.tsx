@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Pushed, StudyApi, SubjectRepository } from '../api'
+import { Icon } from './Icon'
 
 type Props = {
   api: StudyApi
@@ -134,6 +135,7 @@ export function RepositoryPanel({ api, course, subject, subjectName, onClose }: 
           </label>
           <div className="actions">
             <button type="submit" disabled={connecting || !repository.trim() || !token.trim()}>
+              <Icon name="connect" />
               {connecting ? 'Connecting…' : 'Connect'}
             </button>
           </div>
@@ -162,9 +164,11 @@ export function RepositoryPanel({ api, course, subject, subjectName, onClose }: 
           </p>
           <div className="actions">
             <button type="button" disabled={pushing} onClick={push}>
+              <Icon name="push" />
               {pushing ? 'Pushing…' : 'Push'}
             </button>
             <button type="button" className="secondary danger" onClick={() => setDisconnecting(true)}>
+              <Icon name="disconnect" />
               Disconnect
             </button>
           </div>

@@ -30,6 +30,7 @@ import { WritingAssistant } from './WritingAssistant'
 import { Markdown, type ImageRenderer } from './Markdown'
 import { MaterialImage } from './MaterialImage'
 import { NotesPanel } from './NotesPanel'
+import { Icon } from './Icon'
 
 type Props = {
   api: StudyApi
@@ -335,12 +336,15 @@ function SelectionActions({ place, onCopy, onHighlight, onNote }: SelectionActio
           setCopied(true)
         }}
       >
+        <Icon name={copied ? 'check' : 'copy'} />
         {copied ? 'Copied' : 'Copy'}
       </button>
       <button type="button" className="secondary" onClick={onHighlight}>
+        <Icon name="highlight" />
         Highlight
       </button>
       <button type="button" className="secondary" onClick={onNote}>
+        <Icon name="note" />
         Note
       </button>
     </div>
@@ -754,6 +758,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
         aria-pressed={finished}
         onClick={toggleFinished}
       >
+        {!finished && <Icon name="check" />}
         {finished ? '✓ Finished' : 'Mark as finished'}
       </button>
     </div>
@@ -788,20 +793,24 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                       setEditing(true)
                     }}
                   >
+                    <Icon name="edit" />
                     Edit
                   </button>
                 )}
                 {material.converted_from ? (
                   <>
                     <button type="button" onClick={() => download()}>
+                      <Icon name="download" />
                       Download original
                     </button>
                     <button type="button" onClick={() => download(true)}>
+                      <Icon name="download" />
                       Download as {material.converted_from.toUpperCase()}
                     </button>
                   </>
                 ) : (
                   <button type="button" onClick={() => download()}>
+                    <Icon name="download" />
                     Download
                   </button>
                 )}
@@ -815,6 +824,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                     setAssistant(!assistant)
                   }}
                 >
+                  <Icon name="ai" />
                   AI
                 </button>
                 {material.kind === 'text' && (
@@ -828,6 +838,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                       setChecking(!checking)
                     }}
                   >
+                    <Icon name="understanding" />
                     Check understanding
                   </button>
                 )}
@@ -842,6 +853,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                       setListening(!listening)
                     }}
                   >
+                    <Icon name="audio" />
                     Audio
                   </button>
                 )}
