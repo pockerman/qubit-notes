@@ -6,7 +6,17 @@ import { ToolChoice } from '../components/ToolChoice'
 import { href, navigate } from '../router'
 
 // a subject, before any of its topics
-function NewSubjectForm({ api, course, onCreated }: { api: StudyApi; course: Course; onCreated: () => void }) {
+function NewSubjectForm({
+  api,
+  course,
+  onCreated,
+  onClose,
+}: {
+  api: StudyApi
+  course: Course
+  onCreated: () => void
+  onClose: () => void
+}) {
   const [name, setName] = useState('')
   const [tools, setTools] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +32,10 @@ function NewSubjectForm({ api, course, onCreated }: { api: StudyApi; course: Cou
   }
 
   return (
-    <form className="card" aria-label="New subject" onSubmit={submit}>
+    <form className="card closable" aria-label="New subject" onSubmit={submit}>
+      <button type="button" className="icon close" aria-label="Close the form" onClick={onClose}>
+        ✕
+      </button>
       <label>
         Subject
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Distributed systems" required />
@@ -107,7 +120,7 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
   return (
     <section className="course" aria-labelledby="course-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'courses' })}>
+        <a className="button secondary back" href={href({ page: 'courses' })}>
           ← My courses
         </a>
         <div className="title-row">
@@ -191,6 +204,7 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
             setAddingSubject(false)
             load()
           }}
+          onClose={() => setAddingSubject(false)}
         />
       )}
 
@@ -202,6 +216,7 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
             setAddingTopic(false)
             load()
           }}
+          onClose={() => setAddingTopic(false)}
         />
       )}
 

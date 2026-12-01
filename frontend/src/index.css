@@ -111,10 +111,6 @@ body {
   border-bottom: 3px solid var(--tangerine);
 }
 
-.topbar .session > span {
-  color: var(--bar-muted);
-}
-
 .topbar .navigation-menu > button:not([class]):not([role]):not([type='submit']) {
   color: var(--bar-text);
   background: transparent;
@@ -1148,6 +1144,16 @@ main {
   left: auto;
   right: 0;
   min-width: 10rem;
+}
+
+/* who is signed in, above what the menu offers */
+.navigation-menu .menu .signed-in {
+  color: var(--muted);
+  font-size: 0.9em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.2rem;
+  overflow-wrap: anywhere;
 }
 
 .navigation-menu .menu [role='menuitem'] {

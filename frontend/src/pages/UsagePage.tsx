@@ -32,7 +32,7 @@ export function UsagePage({ api }: { api: StudyApi }) {
   return (
     <section className="settings" aria-labelledby="settings-title">
       <header className="page-header">
-        <a className="link" href={href({ page: 'courses' })}>
+        <a className="button secondary back" href={href({ page: 'courses' })}>
           ← My courses
         </a>
         <h2 id="settings-title">Settings</h2>

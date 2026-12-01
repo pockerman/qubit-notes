@@ -768,7 +768,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
       {/* the material's name and actions, and the materials before and after it, stay in view as the text scrolls */}
       <div className="reader-top" ref={top}>
         <header className="reader-header">
-          <button type="button" className="link" onClick={() => onClose(material)}>
+          <button type="button" className="secondary back" onClick={() => onClose(material)}>
             ← Back
           </button>
           <h2 id="reader-title">{material ? paper?.title || material.filename : 'Opening…'}</h2>

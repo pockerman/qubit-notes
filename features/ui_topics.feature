@@ -6,7 +6,12 @@ Feature: Subjects and topics in the browser
 
   The course page lists the course's subjects by name, each with "Rename" for its owners, and
   nothing else of them; a subject's name opens its page. Owners create subjects and topics before
-  they have any material: "New subject" and "New topic" on the course page (see Subjects).
+  they have any material: "New subject" and "New topic" on the course page (see Subjects). Each
+  opens a form, which closes with its ✕ without creating anything, as does "Add topic" on a
+  subject's page.
+
+  Going back, e.g. "← My courses" or "← Back to Numerical methods", is a button like the page's
+  other actions, though it only goes somewhere.
 
   A subject's page lists its topics, not their material, with "Rename" and "Add topic" for its
   owners, and "Delete" while it has no topics. Each topic shows its status, and its owners can
@@ -89,6 +94,12 @@ Feature: Subjects and topics in the browser
       And I delete the topic "Finite elements", but cancel
       Then I see the topics "Finite elements, Finite volumes" under "Numerical methods"
 
+    Scenario: Going back is a button
+      When I open the course "Aeronautics"
+      Then "← My courses" looks like a button
+      When I open the subject "Numerical methods"
+      Then "← Back to Aeronautics" looks like a button
+
     Scenario: Go back to the course
       When I open the course "Aeronautics"
       And I open the subject "Numerical methods"
@@ -113,6 +124,23 @@ Feature: Subjects and topics in the browser
       When I open the subject "Heat Transfer"
       Then I see the subject "Heat Transfer" with no topics yet
       And the subject offers "Rename", "Download as zip", "Repository", "Add topic", "Make lessons from a document", "Tools" and "Delete"
+
+    Scenario: Close "New subject" and "New topic" with their ✕
+      When I open the course "Aeronautics"
+      And I open "New subject"
+      And I close "New subject" with its ✕
+      Then I don't see "New subject"
+      When I open "New topic"
+      And I close "New topic" with its ✕
+      Then I don't see "New topic"
+      And I see the subjects "Fluid Dynamics, Numerical methods"
+
+    Scenario: Close "Add topic" with its ✕
+      When I open the course "Aeronautics"
+      And I open the subject "Fluid Dynamics"
+      And I open "Add topic"
+      And I close "New topic in Fluid Dynamics" with its ✕
+      Then I don't see "New topic in Fluid Dynamics"
 
     Scenario: Add a topic to a subject without topics
       When I open the course "Aeronautics"

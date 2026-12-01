@@ -115,7 +115,10 @@ def sign_in_to_cognito(page, students, name):
 def back_in_the_app(page, live_url, students, name):
     from playwright.sync_api import expect
 
-    expect(page.get_by_text(f"Signed in as {students.id(name)}")).to_be_visible()
+    # imported here, so the steps of the browser are registered once, by conftest
+    from tests.bdd.steps.ui_steps import expect_signed_in
+
+    expect_signed_in(page, students.id(name))
     assert page.url.startswith(live_url) and "code=" not in page.url, page.url
     # and the backend takes who the student is: their courses are listed, with none yet
     expect(page.get_by_text("You have no courses yet.")).to_be_visible()

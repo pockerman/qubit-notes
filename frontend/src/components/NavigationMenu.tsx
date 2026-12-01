@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { href } from '../router'
 
-/** The app's menu: My courses, My papers, Reviews, Settings, which opens a submenu of its views, and Sign out. */
-export function NavigationMenu({ onSignOut }: { onSignOut: () => void }) {
+/** The app's menu: who is signed in, then My courses, My papers, Reviews, Settings, which opens a submenu of its
+views, and Sign out. */
+export function NavigationMenu({ student, onSignOut }: { student: string; onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const menu = useRef<HTMLDivElement>(null)
@@ -37,6 +38,9 @@ export function NavigationMenu({ onSignOut }: { onSignOut: () => void }) {
       </button>
       {open && (
         <ul className="menu" role="menu" aria-label="Menu">
+          <li role="none" className="signed-in">
+            Signed in as {student}
+          </li>
           <li role="none">
             <a role="menuitem" href={href({ page: 'courses' })} onClick={() => setOpen(false)}>
               My courses
