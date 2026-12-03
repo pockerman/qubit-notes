@@ -1,5 +1,7 @@
 """Steps of ask.feature: asking the assistant while reading a material."""
 
+import re
+
 from pytest_bdd import given, parsers, then, when
 
 from tests.bdd.steps.study_steps import _document_scope, _section_scope, _topic_scope
@@ -12,6 +14,8 @@ def _first_section(students, filename: str) -> dict:
 
 
 def _ask(students, context, question: str):
+    # what the material had been searched for before
+    context["searches_before"] = len(students.client.app.state.platform.searched_for)
     response = students.client.post(
         "/api/assistant/requests", headers=students.headers(), json={**context["where"], "question": question}
     )
@@ -37,6 +41,11 @@ def _cited(turn: dict) -> set[tuple[str, str]]:
 
 
 # where the student is, and what they ask
+
+
+@given(parsers.parse('I am studying the topic "{location}"'))
+def studying_topic(students, context, location):
+    context["where"] = _topic_scope(students, location)
 
 
 @given(parsers.parse('I am reading the section "{title}" of "{filename}"'))
@@ -139,6 +148,14 @@ def quiz_on_document(students, context, count, filename):
     assert _same_scope(turn["quiz"]["scope"], _document_scope(students, filename))
 
 
+@then(parsers.parse('the assistant gives me {count:d} flashcards of the topic "{location}"'))
+def flashcards_of_topic(students, context, count, location):
+    turn = context["turn"]
+    assert turn["kind"] == "flashcards" and turn["deck"], turn
+    assert len(turn["deck"]["cards"]) == count
+    assert _same_scope(turn["deck"]["scope"], _topic_scope(students, location))
+
+
 @then(parsers.parse('the assistant gives me {count:d} flashcards of "{filename}"'))
 def flashcards_of_document(students, context, count, filename):
     turn = context["turn"]
@@ -199,3 +216,61 @@ def they_open(students, context, name, filename):
 @then(parsers.parse('the conversation of "{name}" with the assistant on "{filename}" is empty'))
 def their_conversation_empty(context, name, filename):
     assert context["their_conversation"]["turns"] == []
+
+
+# routing (assistant_routing.feature)
+
+
+def _searched_since(platform, context) -> list[str]:
+    return platform.searched_for[context["searches_before"] :]
+
+
+@then(parsers.parse('my material was searched for "{query}"'))
+def searched_for(platform, context, query):
+    assert _searched_since(platform, context) == [query], platform.searched_for
+
+
+@then("my material was not searched for it")
+def not_searched(platform, context):
+    assert _searched_since(platform, context) == []
+
+
+@then(parsers.parse('my request was routed by "{model}" of "{provider}"'))
+def routed_by(platform, model, provider):
+    # the router's call, then the question agent's
+    assert platform.answered_with[-2] == (provider, model), platform.answered_with
+
+
+@then("the assistant replies to my small talk")
+def small_talk(context):
+    turn = context["turn"]
+    assert turn["kind"] == "chat" and turn["answer"].strip(), turn
+    assert turn["sources"] == []
+
+
+@then("the assistant tells me it can't help with that, and what it can do")
+def declined(context):
+    turn = context["turn"]
+    assert turn["kind"] == "declined", turn
+    assert turn["answer"].startswith("I can't help with that here.")
+    assert "questions about your material" in turn["answer"]
+    assert turn["sources"] == []
+
+
+@then("the answer doesn't show the references of its passages")
+def no_references(context):
+    turn = context["turn"]
+    assert turn["sources"], turn
+    assert not re.search(r"\bP\d+\b", turn["answer"]), turn["answer"]
+
+
+@then("the assistant tells me to make flashcards with the Flashcards button")
+def flashcards_elsewhere(context):
+    turn = context["turn"]
+    assert turn["kind"] == "declined" and turn["deck"] is None, turn
+    assert "Flashcards button" in turn["answer"], turn["answer"]
+
+
+@then("it doesn't say it writes flashcards")
+def no_flashcards_offered(context):
+    assert "flashcards" not in context["turn"]["answer"], context["turn"]["answer"]

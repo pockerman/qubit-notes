@@ -425,7 +425,7 @@ export type StudentUsage = Spent & { student: string }
 export type Turn = {
   id: string
   question: string
-  kind: 'answer' | 'summary' | 'quiz' | 'flashcards'
+  kind: 'answer' | 'summary' | 'quiz' | 'flashcards' | 'chat' | 'declined'
   // an answer's text; for a summary, a quiz or flashcards, what the assistant says of it
   answer: string
   // whether the material covers the question

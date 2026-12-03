@@ -12,10 +12,12 @@ from qubit_notes.prompts import Problem, Prompts, PromptsError
 
 # the prompts the app uses
 PROMPTS = [
+    "assistant-router",
     "audio-narration",
     "comprehension-check",
     "flashcards",
     "generating",
+    "question-agent",
     "quiz",
     "study-assistant",
     "summaries",

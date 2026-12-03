@@ -1,11 +1,15 @@
 """The assistant a student asks, in their own words, while reading a material or studying a topic.
 
-Each request is understood and, if it's a question, answered in one call to the AI: it is given the conversation so
-far, the passages of the course's material that a search finds for the request, and the request. A request for a
-summary, a quiz or flashcards gets the same saved one the student would get by asking for it directly.
+The assistant does none of its tasks itself: each request is routed to the task it is (domain/routing.py) and
+handed to the agent for it (features/assistant_routing.feature). A question goes to the question agent, which is
+given the conversation so far, the passages of the course's material that a search finds for the question as it
+stands alone, and the question. A request for a summary, a quiz or flashcards gets the same saved one the student
+would get by asking for it directly, without the material being searched; small talk gets the router's reply; and
+anything else is declined.
 """
 
 import json
+import re
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -22,6 +26,7 @@ from qubit_notes.domain.flashcards import Deck, Flashcards
 from qubit_notes.domain.papers import PAPER, PaperRecords
 from qubit_notes.domain.quizzes import AIFailed, Quiz, Quizzes
 from qubit_notes.domain.reading import Reading
+from qubit_notes.domain.routing import Route, Router
 from qubit_notes.domain.sources import Scope, Source
 from qubit_notes.domain.summaries import Summaries, Summary
 from qubit_notes.domain.tracing import RATING, RATING_SCORES, Passage, Trace
@@ -39,14 +44,54 @@ QUIZ_QUESTIONS = 5
 DECK_CARDS = 10
 
 
-class Understood(BaseModel):
-    """what the AI makes of a request"""
+# the assistant's tasks, each with what it is for, as the router is told them
+TASKS = {
+    "question": (
+        "a question about their material, or a request to explain, compare or give an example of something in it, "
+        'e.g. "What is a shape function?", "How is a mesh generated?" or "Explain assembly"'
+    ),
+    "summary": 'a summary, asked for in so many words, e.g. "Summarise this section"',
+    "quiz": 'to be quizzed or tested, e.g. "Quiz me on the whole document"',
+    "flashcards": 'flashcards, or cards to learn from, e.g. "Make flashcards of this section"',
+    "chat": (
+        "small talk: a greeting, thanks, or a question about the assistant itself or about what was said in this "
+        'conversation, e.g. "Hello", "Thanks!", "What is your name?" or "What did I ask before?"; never a question '
+        "about anything else, such as the date, the news or general knowledge"
+    ),
+}
+# reading a material, its flashcards are made with "Flashcards" among its actions, for the sections ticked there, not
+# by the assistant (features/assistant_routing.feature)
+READING_ELSEWHERE = {"flashcards": TASKS["flashcards"]}
+# what the assistant says of a request done elsewhere
+ELSEWHERE = {
+    "flashcards": (
+        "I can't make flashcards here: use the Flashcards button above the text, and tick the sections you want "
+        "cards of."
+    )
+}
 
-    request: Literal["question", "summary", "quiz", "flashcards"]
-    of: Literal["section", "document", "topic"] = "section"
-    new: bool = False
-    questions: int = 0
-    answer: str = ""
+
+# the references of passages, e.g. (P1) or [P1, P3], which the answer mustn't show: its sources are shown below it
+PASSAGE_REFERENCES = re.compile(r"\s*[(\[]P\d+(?:\s*[,;]\s*P\d+)*[)\]]")
+
+# what the assistant writes, by the task that writes it
+WRITES = {"summary": "summaries", "quiz": "quizzes", "flashcards": "flashcards"}
+
+
+def _declined(tasks: dict[str, str]) -> str:
+    """what the assistant says of a request that is none of its tasks"""
+    writes = [what for task, what in WRITES.items() if task in tasks]
+    return f"I can't help with that here. I answer questions about your material, and write {_and(writes)} of it."
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+class Answered(BaseModel):
+    """the question agent's answer"""
+
+    answer: str
     covered: bool = True
     cited: list[str] = Field(default_factory=list)
 
@@ -60,8 +105,9 @@ class Turn(BaseModel):
 
     id: str
     question: str
-    kind: Literal["answer", "summary", "quiz", "flashcards"]
-    # an answer's text; for a summary, a quiz or flashcards, what the assistant says of it
+    kind: Literal["answer", "summary", "quiz", "flashcards", "chat", "declined"]
+    # an answer's text; for a summary, a quiz or flashcards, what the assistant says of it; a reply to small talk;
+    # or what the assistant says of a request it doesn't do
     answer: str
     # whether the material covers the question
     covered: bool = True
@@ -74,7 +120,8 @@ class Turn(BaseModel):
     created_at: datetime
     # the student's rating of the reply, if they rated it
     rating: Rating | None = None
-    # the prompt it was understood and answered with, and its version, e.g. study-assistant@1
+    # the prompt it was answered with, or for anything but an answer routed with, and its version, e.g.
+    # question-agent@1
     prompt: str | None = None
 
 
@@ -112,10 +159,12 @@ class Assistant:
         quizzes: Quizzes,
         flashcards: Flashcards,
         ai: AIUsage,
+        router: Router,
         papers: PaperRecords | None = None,
     ):
         self._engine = engine
         self._ai = ai
+        self._router = router
         # which courses are collections of papers: a paper being read is answered about from that paper alone
         self._papers = papers
         self._platform = platform
@@ -171,9 +220,56 @@ class Assistant:
         question: str,
         trace: Trace,
     ) -> tuple[Turn, str]:
-        passages = self._passages(course_id, question, self._paper(where))
+        history = self._platform.conversation_context(conversation_id)
+        tasks, elsewhere = self._tasks(student, where)
+        route = self._router.route(student, "assistant", tasks, "question", reading, history, question, elsewhere)
+
+        turn = {"id": uuid.uuid4().hex, "question": question, "created_at": now(), "prompt": route.prompt}
+        if route.task in elsewhere:
+            turn |= {"kind": "declined", "answer": ELSEWHERE[route.task]}
+        elif route.task == "question":
+            turn |= self._answer(student, where, course_id, reading, history, question, route, trace)
+        elif route.task == "summary":
+            summary = self._summaries.get(student, self._scope(student, where, route.of), route.new)
+            turn |= {"kind": "summary", "answer": summary.content, "sources": summary.sources, "summary": summary}
+        elif route.task == "quiz":
+            count = route.count or QUIZ_QUESTIONS
+            quiz = self._quizzes.get(student, self._scope(student, where, route.of), count, route.new)
+            what = f"a quiz of {len(quiz.questions)} questions"
+            turn |= {"kind": "quiz", "answer": f"Here is {what}.", "sources": quiz.sources, "quiz": quiz}
+        elif route.task == "flashcards":
+            count = route.count or DECK_CARDS
+            deck = self._flashcards.get(student, self._scope(student, where, route.of), count, route.new)
+            what = f"{len(deck.cards)} flashcards; they are due for review now"
+            turn |= {"kind": "flashcards", "answer": f"Here are {what}.", "sources": deck.sources, "deck": deck}
+        elif route.task == "chat":
+            turn |= {"kind": "chat", "answer": route.reply.strip() or "Hello! Ask me anything about your material."}
+        else:
+            turn |= {"kind": "declined", "answer": _declined(tasks)}
+        return Turn(**turn), trace.id
+
+    def _tasks(self, student: str, where: Scope) -> tuple[dict[str, str], dict[str, str]]:
+        """the assistant's tasks where the student is, and what is done elsewhere there: reading a material, its
+        flashcards are made with its own button"""
+        if where.document_id and self._reading.open(student, where.course_id, where.document_id).kind == "text":
+            return {t: what for t, what in TASKS.items() if t not in READING_ELSEWHERE}, READING_ELSEWHERE
+        return TASKS, {}
+
+    def _answer(
+        self,
+        student: str,
+        where: Scope,
+        course_id: str,
+        reading: str,
+        history: list[Message],
+        question: str,
+        route: Route,
+        trace: Trace,
+    ) -> dict:
+        """the question agent's answer, from the passages a search finds for the question as it stands alone"""
+        passages = self._passages(course_id, route.query, self._paper(where))
         trace.search(
-            question,
+            route.query,
             [
                 Passage(
                     reference=reference,
@@ -184,29 +280,18 @@ class Assistant:
             ],
             course_id,
         )
-        system = prompts.load("study-assistant")
-        understood = self._understand(student, system, conversation_id, reading, passages, question)
-
-        turn = {"id": uuid.uuid4().hex, "question": question, "created_at": now(), "prompt": system.ref}
-        if understood.request == "question":
-            cited = [passages[ref][0] for ref in dict.fromkeys(understood.cited) if ref in passages]
-            covered = understood.covered and bool(cited)
-            answer = understood.answer.strip() or "Your material does not cover this."
-            turn |= {"kind": "answer", "answer": answer, "covered": covered, "sources": cited if covered else []}
-        elif understood.request == "summary":
-            summary = self._summaries.get(student, self._scope(student, where, understood.of), understood.new)
-            turn |= {"kind": "summary", "answer": summary.content, "sources": summary.sources, "summary": summary}
-        elif understood.request == "quiz":
-            count = understood.questions or QUIZ_QUESTIONS
-            quiz = self._quizzes.get(student, self._scope(student, where, understood.of), count, understood.new)
-            what = f"a quiz of {len(quiz.questions)} questions"
-            turn |= {"kind": "quiz", "answer": f"Here is {what}.", "sources": quiz.sources, "quiz": quiz}
-        else:
-            count = understood.questions or DECK_CARDS
-            deck = self._flashcards.get(student, self._scope(student, where, understood.of), count, understood.new)
-            what = f"{len(deck.cards)} flashcards; they are due for review now"
-            turn |= {"kind": "flashcards", "answer": f"Here are {what}.", "sources": deck.sources, "deck": deck}
-        return Turn(**turn), trace.id
+        system = prompts.load("question-agent")
+        answered = self._answered(student, system, history, reading, passages, question, route.query)
+        cited = [passages[ref][0] for ref in dict.fromkeys(answered.cited) if ref in passages]
+        covered = answered.covered and bool(cited)
+        answer = PASSAGE_REFERENCES.sub("", answered.answer).strip() or "Your material does not cover this."
+        return {
+            "kind": "answer",
+            "answer": answer,
+            "covered": covered,
+            "sources": cited if covered else [],
+            "prompt": system.ref,
+        }
 
     def conversation(self, student: str, where: Scope) -> Conversation:
         """the student's conversation on the material or the topic, oldest turn first"""
@@ -285,17 +370,18 @@ class Assistant:
         self._forget(ids)
         self._forget_ratings(storage.answer_ratings.c.student == student)
 
-    # understanding
+    # answering
 
-    def _understand(
+    def _answered(
         self,
         student: str,
         system: str,
-        conversation_id: str,
+        history: list[Message],
         reading: str,
         passages: dict[str, tuple[Source, str]],
         question: str,
-    ) -> Understood:
+        query: str,
+    ) -> Answered:
         material = "\n\n".join(
             f"[{reference}] {source.filename} › {source.title}\n{text}"
             for reference, (source, text) in passages.items()
@@ -303,24 +389,24 @@ class Assistant:
         prompt = (
             f"The student is {reading}.\n\n"
             f"Passages of their material:\n\n{material or '(none found)'}\n\n"
+            f"Their request, standing alone: {query}\n\n"
             f"The student says:\n{question}"
         )
-        history = self._platform.conversation_context(conversation_id)
         for _ in range(2):
             reply = self._ai.complete(
                 student,
                 "assistant",
                 system,
                 prompt,
-                json_schema=Understood.model_json_schema(),
+                json_schema=Answered.model_json_schema(),
                 history=history,
-                usable=lambda text: Understood.model_validate(json.loads(text)),
+                usable=lambda text: Answered.model_validate(json.loads(text)),
             )
             try:
-                return Understood.model_validate(json.loads(reply))
+                return Answered.model_validate(json.loads(reply))
             except (ValueError, ValidationError) as e:
                 logger.warning(f"the AI's reply is not valid: {e}")
-        raise AIFailed("the assistant could not understand that; try asking another way")
+        raise AIFailed("the assistant could not answer that; try asking another way")
 
     def _passages(self, course_id: str, question: str, paper: str | None = None) -> dict[str, tuple[Source, str]]:
         """the passages of the course's material, or of the paper if one is given, that a search finds for the

@@ -57,6 +57,7 @@ from qubit_notes.domain.reading_order import ReadingOrder
 from qubit_notes.domain.reading_progress import ReadingProgress
 from qubit_notes.domain.references import References
 from qubit_notes.domain.reviews import Reviews
+from qubit_notes.domain.routing import Router
 from qubit_notes.domain.sources import Sources
 from qubit_notes.domain.subject_download import SubjectDownload
 from qubit_notes.domain.subject_repositories import GitHost, SubjectRepositories
@@ -213,6 +214,7 @@ def create_app(
         app.state.quizzes,
         app.state.flashcards,
         app.state.ai_usage,
+        Router(app.state.ai_usage, app.state.ai_model.current),
         app.state.paper_records,
     )
     # each student's audio of a material, its MP3s with the app's files

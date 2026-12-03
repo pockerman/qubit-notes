@@ -8,15 +8,17 @@ Feature: Prompt versions
   v1.md, v2.md, …, and a prompt.toml that names the version in use, e.g. active = 2. These are
   the prompts:
 
-    | prompt              | for                                     |
-    | study-assistant     | whatever a student asks the assistant   |
-    | summaries           | a summary                               |
-    | quiz                | a quiz                                  |
-    | flashcards          | a deck of flashcards                    |
-    | generating          | material generated from a topic's       |
-    | comprehension-check | a check of a student's understanding    |
-    | audio-narration     | the narration of a material's audio     |
-    | writing-assistant   | the writing assistant's replies         |
+    | prompt              | for                                                                 |
+    | assistant-router    | routing what a student asks the assistant to its task               |
+    | question-agent      | the answer to a question to the assistant                           |
+    | study-assistant     | none now: it understood and answered in one call, before the router |
+    | summaries           | a summary                                                           |
+    | quiz                | a quiz                                                              |
+    | flashcards          | a deck of flashcards                                                |
+    | generating          | material generated from a topic's                                   |
+    | comprehension-check | a check of a student's understanding                                |
+    | audio-narration     | the narration of a material's audio                                 |
+    | writing-assistant   | the writing assistant's replies                                     |
 
   A prompt is changed by adding a version, and the version in use is changed by naming it in
   prompt.toml. A version once released never changes: prompts/versions.lock has the SHA-256 of
@@ -53,6 +55,8 @@ Feature: Prompt versions
 
       Examples:
         | prompt              |
+        | assistant-router    |
+        | question-agent      |
         | study-assistant     |
         | summaries           |
         | quiz                |
@@ -109,7 +113,7 @@ Feature: Prompt versions
 
       Examples:
         | what                | prompt          |
-        | a question answered | study-assistant |
+        | a question answered | question-agent  |
         | a summary           | summaries       |
         | a quiz              | quiz            |
         | flashcards          | flashcards      |

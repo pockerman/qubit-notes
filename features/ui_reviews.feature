@@ -4,8 +4,9 @@ Feature: Flashcards and reviews in the browser
   I want to get flashcards from the assistant and review them when they are due
   So that I learn my material by heart without keeping track of what to study when
 
-  Flashcards are asked for from the assistant, in words, as summaries and quizzes are, or with
-  "Flashcards" among a material's actions, for the sections the student chooses: it lists the
+  A material's flashcards are made with "Flashcards" among its actions, for the sections the
+  student chooses (the assistant beside it doesn't make them; on a topic, they are asked for from
+  the assistant, in words, as summaries and quizzes are): it lists the
   material's sections, the one being read ticked, and makes a deck of as many cards as asked for, 10
   unless told otherwise, of the sections ticked. Chosen for a selection, "Flashcards" ticks the
   sections the selection is in. A card
@@ -38,6 +39,8 @@ Feature: Flashcards and reviews in the browser
     When I tick "2 Shape functions" for flashcards
     And I make 2 flashcards of the sections ticked
     Then I see a deck of 2 flashcards beside the text
+    When I turn over its first card
+    Then I see the answer of its first card
 
   Scenario: Flashcards of the sections a selection is in
     When I open the course "Aeronautics"
@@ -46,14 +49,12 @@ Feature: Flashcards and reviews in the browser
     And I choose "Flashcards" for the selection
     Then the sections ticked for flashcards are "1 Introduction, 2 Shape functions"
 
-  Scenario: Get flashcards from the assistant
+  Scenario: Asked for flashcards while I read, the assistant points to "Flashcards"
     When I open the course "Aeronautics"
     And I open "fem-notes.md" to read it
     And I open the assistant
     And I ask "Make 2 flashcards of the whole document"
-    Then I see a deck of 2 flashcards
-    When I turn over its first card
-    Then I see the answer of its first card
+    Then the assistant tells me to make them with the Flashcards button
 
   Scenario: The first page is the subjects and how many cards each has, and nothing else
     Given I have asked for 2 flashcards of "fem-notes.md"

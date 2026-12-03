@@ -1,5 +1,8 @@
 # the SHA-256 of every released version of the prompts: written by qubit-notes prompts lock, not by hand
 
+["assistant-router"]
+1 = "2e4bc6a9fa44006ef71053fa6ab36581b8fa6a6bdab3e62abe6b25b978dde090"
+
 ["audio-narration"]
 1 = "dc3dab9dfeb1ef281c11ed2c1426ddf3dacab79e838ef337ce8f13af24739fc2"
 
@@ -11,6 +14,9 @@
 
 ["generating"]
 1 = "3b4dc09cca68fbfd73bf4b38786ba72050bf5bd1da787383c06dcb0731f3aa28"
+
+["question-agent"]
+1 = "28ccd821e44af4e4d4fc11aa702fd500382cf00748ea3796a595b72de7125974"
 
 ["quiz"]
 1 = "0a87616271e58428ab2973e8da11085bd8942df39c622cad3645ff76b4b51063"
