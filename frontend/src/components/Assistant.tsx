@@ -141,7 +141,7 @@ function QuizView({ api, quiz }: { api: StudyApi; quiz: Quiz }) {
 }
 
 /** A deck of flashcards, each turned over to see its back; they are reviewed on the Reviews page. */
-function DeckView({ deck }: { deck: Deck }) {
+export function DeckView({ deck }: { deck: Deck }) {
   const [turned, setTurned] = useState<Set<string>>(() => new Set())
 
   function turn(id: string) {

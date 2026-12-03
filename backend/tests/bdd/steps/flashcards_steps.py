@@ -49,6 +49,7 @@ def _deck(client, students, context, scope: dict, count: int, *, new: bool = Fal
 
 
 DECK_OF_SECTION = '{count:d} flashcards of the section "{title}" of "{filename}"'
+DECK_OF_SECTIONS = '{count:d} flashcards of the sections "{titles}" of "{filename}"'
 DECK_OF_DOCUMENT = '{count:d} flashcards of "{filename}"'
 DECK_OF_TOPIC = '{count:d} flashcards of the topic "{location}"'
 
@@ -57,6 +58,24 @@ DECK_OF_TOPIC = '{count:d} flashcards of the topic "{location}"'
 @given(parsers.parse("I have asked for " + DECK_OF_SECTION))
 def deck_of_section(client, students, context, count, title, filename):
     _deck(client, students, context, _section_scope(students, title, filename), count)
+
+
+def _sections_scope(students, titles: str, filename: str) -> dict:
+    """the scope of several sections of the material, by their titles, in the order given"""
+    material = students.find_material(filename)
+    opened = students.open(material).json()
+    positions = {s["title"]: s["position"] for s in opened["sections"]}
+    return {
+        "course_id": material["course_id"],
+        "document_id": material["document_id"],
+        "sections": [positions[title] for title in titles.split(", ")],
+    }
+
+
+@when(parsers.parse("I ask for " + DECK_OF_SECTIONS))
+@given(parsers.parse("I have asked for " + DECK_OF_SECTIONS))
+def deck_of_sections(client, students, context, count, titles, filename):
+    _deck(client, students, context, _sections_scope(students, titles, filename), count)
 
 
 @when(parsers.parse('I ask for {count:d} new flashcards of the section "{title}" of "{filename}"'))

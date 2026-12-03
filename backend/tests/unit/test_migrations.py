@@ -99,8 +99,8 @@ def test_a_database_made_before_migrations_keeps_its_data(database_url):
     added = {
         "topics": {"name"},
         "conversation_turns": {"deck_id", "trace_id", "prompt"},
-        "summaries": {"prompt"},
-        "quizzes": {"prompt"},
+        "summaries": {"prompt", "sections"},
+        "quizzes": {"prompt", "sections"},
     }
     before = MetaData()
     for table in storage.metadata.sorted_tables:

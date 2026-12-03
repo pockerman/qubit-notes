@@ -170,6 +170,8 @@ def _scope_columns() -> list[Column]:
         Column("course_id", String, nullable=False),
         Column("document_id", String, index=True),
         Column("section", Integer),
+        # several sections of the document, e.g. "1,3", where it is of more than one (features/flashcards.feature)
+        Column("sections", String),
         Column("subject", String),
         Column("topic", String),
         # the sections it was written from, and the materials, document id to filename

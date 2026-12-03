@@ -4,7 +4,11 @@ Feature: Flashcards and reviews in the browser
   I want to get flashcards from the assistant and review them when they are due
   So that I learn my material by heart without keeping track of what to study when
 
-  Flashcards are asked for from the assistant, in words, as summaries and quizzes are. A card
+  Flashcards are asked for from the assistant, in words, as summaries and quizzes are, or with
+  "Flashcards" among a material's actions, for the sections the student chooses: it lists the
+  material's sections, the one being read ticked, and makes a deck of as many cards as asked for, 10
+  unless told otherwise, of the sections ticked. Chosen for a selection, "Flashcards" ticks the
+  sections the selection is in. A card
   is turned over to show its answer. Reviews, in the app's menu, shows the subjects with cards,
   each with how many it has, due or not, and nothing else; a collection of papers has no subjects,
   so it is shown in its place. The cards of an earlier deck no longer count. Opening a subject shows
@@ -25,6 +29,22 @@ Feature: Flashcards and reviews in the browser
       # 2 Shape functions
       Shape functions interpolate the solution inside each element.
       """
+
+  Scenario: Flashcards of the sections I choose
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I choose "Flashcards" among the material's actions
+    Then the sections ticked for flashcards are "1 Introduction"
+    When I tick "2 Shape functions" for flashcards
+    And I make 2 flashcards of the sections ticked
+    Then I see a deck of 2 flashcards beside the text
+
+  Scenario: Flashcards of the sections a selection is in
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I select from "small elements" to "interpolate the solution"
+    And I choose "Flashcards" for the selection
+    Then the sections ticked for flashcards are "1 Introduction, 2 Shape functions"
 
   Scenario: Get flashcards from the assistant
     When I open the course "Aeronautics"

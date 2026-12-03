@@ -22,6 +22,7 @@ import { AddReference } from './AddReference'
 import { Assistant } from './Assistant'
 import { AudioPanel } from './AudioPanel'
 import { ComprehensionPanel } from './ComprehensionPanel'
+import { FlashcardsPanel } from './FlashcardsPanel'
 import { ProgramEditor } from './ProgramEditor'
 import { useProgramEditors } from '../programs'
 import { useSubjectTools } from '../subjectTools'
@@ -216,10 +217,13 @@ function sectionLabel(title: string, filename: string): string {
 // the window, as wide as the note's form, from where the passage starts, as far as the reader goes
 type Place = { top: number; left: number; width: number; above: boolean }
 
-// the words selected in one section of the text, to copy, highlight or take a note on, and where what to do with
-// them opens; noting once the student chose to take a note on them
+// the words selected in the text, to copy, highlight or take a note on, or make flashcards of, and where what to do
+// with them opens; noting once the student chose to take a note on them. A note is on the words of one section, so
+// words over several are copied or made flashcards of.
 type Selection = {
+  // the section they start in, and every section they are in
   section: number
+  sections: number[]
   passage: string
   place: Place
   noting?: boolean
@@ -236,14 +240,19 @@ function selectedPassage(body: HTMLElement | null): Selection | null {
   const sectionOf = (node: Node | null) =>
     (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>('[data-section]')
   const start = sectionOf(selection.anchorNode)
-  // a note is on the words of a single section
-  if (!start || start !== sectionOf(selection.focusNode)) return null
+  const end = sectionOf(selection.focusNode)
+  if (!start || !end) return null
+  // the sections from the first to the last, whichever way the words were selected
+  const all = [...body.querySelectorAll<HTMLElement>('[data-section]')]
+  const [from, to] = [all.indexOf(start), all.indexOf(end)].sort((a, b) => a - b)
+  const sections = all.slice(from, to + 1).map((element) => Number(element.dataset.section))
   const words = selection.getRangeAt(0).getBoundingClientRect()
   const reader = body.getBoundingClientRect()
   const width = Math.min(NOTE_WIDTH, reader.width)
   const above = words.top > NOTE_HEIGHT
   return {
     section: Number(start.dataset.section),
+    sections,
     passage,
     place: {
       top: (above ? words.top : words.bottom) - reader.top,
@@ -311,14 +320,17 @@ async function copy(words: string): Promise<void> {
 
 type SelectionActionsProps = {
   place: Place
+  // whether the words are of one section, so they can be highlighted or noted
+  single: boolean
   onCopy: () => Promise<void>
   onHighlight: () => Promise<void>
   onNote: () => void
+  onFlashcards: () => void
 }
 
-/** What to do with the selected words: copy, highlight, or take a note on them. The buttons take no focus, so the
- * words stay selected, to copy as usual too. */
-function SelectionActions({ place, onCopy, onHighlight, onNote }: SelectionActionsProps) {
+/** What to do with the selected words: copy, highlight, take a note on them, or make flashcards of the sections they
+ * are in. The buttons take no focus, so the words stay selected, to copy as usual too. */
+function SelectionActions({ place, single, onCopy, onHighlight, onNote, onFlashcards }: SelectionActionsProps) {
   const [copied, setCopied] = useState(false)
   return (
     <div
@@ -339,13 +351,21 @@ function SelectionActions({ place, onCopy, onHighlight, onNote }: SelectionActio
         <Icon name={copied ? 'check' : 'copy'} />
         {copied ? 'Copied' : 'Copy'}
       </button>
-      <button type="button" className="secondary" onClick={onHighlight}>
-        <Icon name="highlight" />
-        Highlight
-      </button>
-      <button type="button" className="secondary" onClick={onNote}>
-        <Icon name="note" />
-        Note
+      {single && (
+        <>
+          <button type="button" className="secondary" onClick={onHighlight}>
+            <Icon name="highlight" />
+            Highlight
+          </button>
+          <button type="button" className="secondary" onClick={onNote}>
+            <Icon name="note" />
+            Note
+          </button>
+        </>
+      )}
+      <button type="button" className="secondary" onClick={onFlashcards}>
+        <Icon name="cards" />
+        Flashcards
       </button>
     </div>
   )
@@ -409,6 +429,8 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
   const [listening, setListening] = useState(false)
   // the comprehension assistant, likewise
   const [checking, setChecking] = useState(false)
+  // the flashcards panel, open with these sections ticked, or closed
+  const [deckOf, setDeckOf] = useState<number[] | null>(null)
   // the writing assistant, beside the material while it is edited
   const [writing, setWriting] = useState(false)
   // the subject's tools, e.g. the Go or Python editor, take their place too; what is in one stays while the material
@@ -676,12 +698,22 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
     }
   }
 
+  /** opens the flashcards beside the text, with the sections ticked, closing what else is open there */
+  function openFlashcards(ticked: number[]) {
+    programs.close()
+    setAssistant(false)
+    setListening(false)
+    setChecking(false)
+    setDeckOf(ticked)
+  }
+
   const editors = {
     languages: programs.languages,
     open: (language: Parameters<typeof programs.openCode>[0], code: string) => {
       setAssistant(false)
       setListening(false)
       setChecking(false)
+      setDeckOf(null)
       programs.openCode(language, code)
     },
   }
@@ -710,6 +742,18 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
       }}
       label={paper?.title || material?.filename || ''}
       onClose={() => setAssistant(false)}
+    />
+  ) : deckOf && material ? (
+    <FlashcardsPanel
+      key={`${documentId}:${deckOf.join(',')}`}
+      api={api}
+      courseId={courseId}
+      documentId={documentId}
+      sections={material.sections}
+      ticked={deckOf}
+      name={(section) => sectionLabel(section.title, material.filename)}
+      label={paper?.title || material.filename}
+      onClose={() => setDeckOf(null)}
     />
   ) : checking ? (
     <ComprehensionPanel
@@ -821,6 +865,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                     programs.close()
                     setListening(false)
                     setChecking(false)
+                    setDeckOf(null)
                     setAssistant(!assistant)
                   }}
                 >
@@ -835,6 +880,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                       programs.close()
                       setAssistant(false)
                       setListening(false)
+                      setDeckOf(null)
                       setChecking(!checking)
                     }}
                   >
@@ -845,11 +891,22 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                 {material.kind === 'text' && (
                   <button
                     type="button"
+                    aria-pressed={deckOf !== null}
+                    onClick={() => (deckOf ? setDeckOf(null) : openFlashcards(position !== null ? [position] : []))}
+                  >
+                    <Icon name="cards" />
+                    Flashcards
+                  </button>
+                )}
+                {material.kind === 'text' && (
+                  <button
+                    type="button"
                     aria-pressed={listening}
                     onClick={() => {
                       programs.close()
                       setAssistant(false)
                       setChecking(false)
+                      setDeckOf(null)
                       setListening(!listening)
                     }}
                   >
@@ -864,6 +921,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                     setAssistant(false)
                     setListening(false)
                     setChecking(false)
+                    setDeckOf(null)
                     setWriting(false)
                     programs.toggle(tool)
                   }}
@@ -975,7 +1033,9 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
       {!editing && material?.kind === 'text' && (
         <div
           ref={body}
-          className={assistant || listening || checking || toolPanel ? 'reader-body with-assistant' : 'reader-body'}
+          className={
+            assistant || listening || checking || deckOf || toolPanel ? 'reader-body with-assistant' : 'reader-body'
+          }
         >
           <nav aria-label="Sections" className="outline">
             <ol>
@@ -1038,7 +1098,12 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
             <SelectionActions
               key={`${selection.section}:${selection.passage}`}
               place={selection.place}
+              single={selection.sections.length === 1}
               onCopy={() => copy(selection.passage).catch((e: Error) => setError(e.message))}
+              onFlashcards={() => {
+                openFlashcards(selection.sections)
+                setSelection(null)
+              }}
               onHighlight={() =>
                 addNote({
                   text: '',
