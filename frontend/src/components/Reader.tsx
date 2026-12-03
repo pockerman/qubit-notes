@@ -27,6 +27,8 @@ import { ProgramEditor } from './ProgramEditor'
 import { useProgramEditors } from '../programs'
 import { useSubjectTools } from '../subjectTools'
 import { ToolsMenu } from './ToolsMenu'
+import { ResizeLine } from './ResizeLine'
+import { keptWidth } from '../panelWidth'
 import { WritingAssistant } from './WritingAssistant'
 import { Markdown, type ImageRenderer } from './Markdown'
 import { MaterialImage } from './MaterialImage'
@@ -409,8 +411,6 @@ function NoteForm({ label, onSave, onCancel, place }: NoteFormProps) {
 }
 
 export function Reader({ api, courseId, documentId, section, canEdit, onClose, paper }: Props) {
-  // the sections of the material the student has opened
-  const [opened, setOpened] = useState<Set<number>>(new Set())
   const [material, setMaterial] = useState<OpenedMaterial | null>(null)
   const isPaper = paper !== undefined
   const [position, setPosition] = useState<number | null>(null)
@@ -454,6 +454,9 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
   const video = useRef<HTMLVideoElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLElement>(null)
+  // the panel beside the text, as wide as the student made it by moving the line between them, if they did
+  const besideRef = useRef<HTMLDivElement>(null)
+  const [panelWidth, setPanelWidth] = useState<number | null>(keptWidth)
   // the passages with notes, painted over the text once it is shown
   useEffect(() => paintPassages(text.current, notes), [notes, parts, material])
   useEffect(
@@ -508,7 +511,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
     return () => observer.disconnect()
   }, [])
 
-  // the section is opened: what the student has read is kept, and the sections marked as opened
+  // the section is opened: what the student has read is kept, though the sections aren't marked
   const markOpened = useCallback(
     (at: number) => {
       if (toldLater.current) clearTimeout(toldLater.current)
@@ -516,10 +519,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
       told.current.add(at)
       // the student can read on without it, so a failure isn't shown
       api.openedSection(courseId, documentId, at).then(
-        (progress) => {
-          progress.opened.forEach((p) => told.current.add(p))
-          setOpened(new Set(progress.opened))
-        },
+        (progress) => progress.opened.forEach((p) => told.current.add(p)),
         () => told.current.delete(at),
       )
     },
@@ -793,6 +793,8 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
     <NotesPanel notes={notes} onGoTo={goTo} onChange={changeNote} onDelete={deleteNote} />
   )
   const markdown = material?.content_type === 'text/markdown'
+  // a panel the student works in is beside the text, rather than the notes
+  const withPanel = Boolean(assistant || listening || checking || deckOf || toolPanel)
   // at the bottom of the material, where the student is once they have studied it
   const finishButton = material && !isPaper && finished !== null && (
     <div className="finish-material">
@@ -1033,8 +1035,11 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
       {!editing && material?.kind === 'text' && (
         <div
           ref={body}
-          className={
-            assistant || listening || checking || deckOf || toolPanel ? 'reader-body with-assistant' : 'reader-body'
+          className={withPanel ? 'reader-body with-assistant' : 'reader-body'}
+          style={
+            withPanel && panelWidth !== null
+              ? ({ '--panel-width': `${panelWidth}px` } as CSSProperties)
+              : undefined
           }
         >
           <nav aria-label="Sections" className="outline">
@@ -1043,15 +1048,8 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
                 <li key={section.position} style={{ paddingLeft: `${(section.level - 1) * 0.9}rem` }}>
                   <button
                     type="button"
-                    className={[
-                      'section-link',
-                      section.position === position ? 'selected' : '',
-                      opened.has(section.position) ? 'opened' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                    className={section.position === position ? 'section-link selected' : 'section-link'}
                     aria-current={section.position === position ? 'true' : undefined}
-                    aria-description={opened.has(section.position) ? 'Opened' : undefined}
                     onClick={() => jumpTo(section.position)}
                   >
                     {sectionLabel(section.title, material.filename)}
@@ -1092,7 +1090,10 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
             {finishButton}
           </article>
 
-          <div className="beside">{beside}</div>
+          {withPanel && <ResizeLine panel={besideRef} text={text} onWidth={setPanelWidth} />}
+          <div className="beside" ref={besideRef}>
+            {beside}
+          </div>
 
           {selection && !selection.noting && (
             <SelectionActions

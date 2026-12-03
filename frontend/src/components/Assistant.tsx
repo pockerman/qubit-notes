@@ -268,7 +268,12 @@ export function Assistant({ api, where, label, onClose }: Props) {
   const [question, setQuestion] = useState('')
   const [asking, setAsking] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const end = useRef<HTMLDivElement>(null)
+  // the conversation scrolls on its own: to its end when it opens and while the assistant is thinking, and to the
+  // question just answered once its reply comes, so a long reply is read from the start; else it stays put
+  const list = useRef<HTMLOListElement>(null)
+  const answered = useRef<HTMLLIElement>(null)
+  const showAnswered = useRef(false)
+  const showEnd = useRef(false)
   // the conversation is on the material or the topic, whichever section is being read
   const about: Scope = where.document_id
     ? { course_id: where.course_id, document_id: where.document_id }
@@ -277,13 +282,24 @@ export function Assistant({ api, where, label, onClose }: Props) {
 
   useEffect(() => {
     api.conversation(JSON.parse(aboutKey)).then(
-      (conversation) => setTurns(conversation.turns),
+      (conversation) => {
+        showEnd.current = true
+        setTurns(conversation.turns)
+      },
       (e: Error) => setError(e.message),
     )
   }, [api, aboutKey])
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'nearest' })
+    const box = list.current
+    if (!box) return
+    if (showAnswered.current && answered.current) {
+      showAnswered.current = false
+      box.scrollTop += answered.current.getBoundingClientRect().top - box.getBoundingClientRect().top
+    } else if (asking || showEnd.current) {
+      showEnd.current = false
+      box.scrollTop = box.scrollHeight
+    }
   }, [turns, asking])
 
   async function ask(event: FormEvent) {
@@ -295,6 +311,7 @@ export function Assistant({ api, where, label, onClose }: Props) {
     setQuestion('')
     try {
       const turn = await api.ask(where, text)
+      showAnswered.current = true
       setTurns((earlier) => [...(earlier ?? []), turn])
     } catch (e) {
       setError((e as Error).message)
@@ -327,15 +344,15 @@ export function Assistant({ api, where, label, onClose }: Props) {
         <ProviderChoice api={api} />
       </header>
 
-      <ol className="turns" aria-label="Conversation">
+      <ol className="turns" aria-label="Conversation" ref={list}>
         {turns?.length === 0 && !asking && (
           <li className="note">
             Ask about your material, or ask for a summary, a quiz or flashcards, e.g. “Summarise this section”, “Quiz
             me with 5 questions on the whole document” or “Make flashcards of this topic”.
           </li>
         )}
-        {turns?.map((turn) => (
-          <li key={turn.id} className="turn">
+        {turns?.map((turn, i) => (
+          <li key={turn.id} className="turn" ref={i === turns.length - 1 ? answered : undefined}>
             <p className="asked">{turn.question}</p>
             <Reply api={api} turn={turn} />
             <ReplyActions
@@ -356,7 +373,6 @@ export function Assistant({ api, where, label, onClose }: Props) {
           </li>
         )}
       </ol>
-      <div ref={end} />
 
       {error && (
         <p role="alert" className="error">
