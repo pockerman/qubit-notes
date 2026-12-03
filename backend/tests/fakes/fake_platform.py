@@ -58,6 +58,8 @@ class FakePlatform:
         self.hold_ingestion = False
         self.ai = FakeAI()
         self.answered_with: list[tuple[str, str] | None] = []
+        # what the material was searched for, each time it was
+        self.searched_for: list[str] = []
         # conversation id to (its user, its messages)
         self.conversations: dict[str, tuple[str, list[Message]]] = {}
 
@@ -233,6 +235,7 @@ class FakePlatform:
         self, index_name: str, query: str, top_k: int, metadata_filter: dict[str, str] | None = None
     ) -> list[Chunk]:
         """a chunk per section, as gogi never lets a chunk span two sections, carrying the section in its metadata"""
+        self.searched_for.append(query)
         words = set(re.findall(r"\w+", query.lower()))
         hits = []
         for document, _ in self.documents.get(index_name, {}).values():

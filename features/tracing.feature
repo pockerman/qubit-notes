@@ -68,7 +68,6 @@ Feature: Tracing the AI
 
       Examples:
         | what                | purpose    | prompt            |
-        | a question answered | assistant  | study-assistant   |
         | a summary           | summary    | summaries         |
         | a quiz              | quiz       | quiz              |
         | flashcards          | flashcards | flashcards        |
@@ -78,6 +77,11 @@ Feature: Tracing the AI
       When I ask the AI for a summary
       And I ask the AI for a summary
       Then 1 trace "summary" has been traced for me
+
+    Scenario: The assistant's trace has the routing of my request, then its answer
+      When I ask the AI for a question answered
+      Then 1 trace "assistant" has been traced for me
+      And it has 2 calls to the AI, the first with the prompt "assistant-router", the second "study-assistant"
 
     Scenario: The assistant's trace records the passages it was given
       When I ask the assistant "What does the finite element method divide a domain into?"
@@ -91,8 +95,8 @@ Feature: Tracing the AI
 
     Scenario: A reply the app can't use is a step of the same trace
       Given the AI first replies with something that is not valid
-      When I ask the assistant "What does the finite element method divide a domain into?"
-      Then 1 trace "assistant" has been traced for me
+      When I ask the AI for a quiz
+      Then 1 trace "quiz" has been traced for me
       And it has 2 calls to the AI, the first with the outcome "unusable reply", the second "ok"
 
     Scenario: A call that fails at the provider is traced, but uses no tokens
@@ -144,7 +148,7 @@ Feature: Tracing the AI
       And I have asked the AI for a summary
       When I delete the material "fem-notes.md" from "aeronautics/numerical-methods/finite-elements"
       Then nothing traced for me is kept
-      And I have used 2000 input tokens and 400 output tokens in 2 requests
+      And I have used 3000 input tokens and 600 output tokens in 3 requests
 
     Scenario: Deleting a course deletes the traces of everything in it
       Given I have asked the AI for a quiz
@@ -164,7 +168,7 @@ Feature: Tracing the AI
       Given Langfuse can't be reached
       When I ask the assistant "What does the finite element method divide a domain into?"
       Then the assistant answers
-      And I have used 1000 input tokens and 200 output tokens in 1 request
+      And I have used 2000 input tokens and 400 output tokens in 2 requests
 
     Scenario: Nothing is traced without Langfuse's keys
       Given qubit-notes does not trace the AI

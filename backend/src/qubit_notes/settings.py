@@ -6,6 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROVIDER_NAMES = {"anthropic": "Anthropic", "openai": "OpenAI", "voyage": "Voyage AI"}
 # the providers of the app's AI, each with the model it uses unless another is named (features/ai_model.feature)
 DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "openai": "gpt-5"}
+# each provider's fast model, which routes what a student asks an assistant to the task it is (domain/routing.py)
+ROUTING_MODELS = {"anthropic": "claude-haiku-5-5", "openai": "gpt-5-mini"}
 # some of each provider's models, suggested where a model is chosen; any other is taken too
 SUGGESTED_MODELS = {
     "anthropic": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],

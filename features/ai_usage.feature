@@ -9,12 +9,12 @@ Feature: The AI's usage
   the AI's reply was no good, used tokens all the same, so each is recorded; one the provider
   refused used none. What it is for is one of:
 
-    | purpose    | asked for                                |
-    | assistant  | whatever a student asks the assistant    |
-    | summary    | a summary                                |
-    | quiz       | a quiz                                   |
-    | flashcards | a deck of flashcards                     |
-    | generating | material generated from a topic's        |
+    | purpose    | asked for                                                                        |
+    | assistant  | whatever a student asks the assistant: its routing, and the answer to a question |
+    | summary    | a summary                                                                        |
+    | quiz       | a quiz                                                                           |
+    | flashcards | a deck of flashcards                                                             |
+    | generating | material generated from a topic's                                                |
 
   A student sees their own usage, by purpose and by model, over the last 30 days unless they ask
   for another number of days. The app's admins also see everyone's, largest first. Usage is kept
@@ -44,11 +44,15 @@ Feature: The AI's usage
 
       Examples:
         | what                | purpose    |
-        | a question answered | assistant  |
         | a summary           | summary    |
         | a quiz              | quiz       |
         | flashcards          | flashcards |
         | generated material  | generating |
+
+    Scenario: A question to the assistant is two requests: its routing, then its answer
+      When I ask the AI for a question answered
+      Then I have used 2000 input tokens and 400 output tokens in 2 requests
+      And I have used 2000 input tokens and 400 output tokens on "assistant"
 
     Scenario: A saved summary uses no more tokens
       When I ask the AI for a summary

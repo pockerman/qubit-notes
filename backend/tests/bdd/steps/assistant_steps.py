@@ -12,6 +12,8 @@ def _first_section(students, filename: str) -> dict:
 
 
 def _ask(students, context, question: str):
+    # what the material had been searched for before
+    context["searches_before"] = len(students.client.app.state.platform.searched_for)
     response = students.client.post(
         "/api/assistant/requests", headers=students.headers(), json={**context["where"], "question": question}
     )
@@ -199,3 +201,42 @@ def they_open(students, context, name, filename):
 @then(parsers.parse('the conversation of "{name}" with the assistant on "{filename}" is empty'))
 def their_conversation_empty(context, name, filename):
     assert context["their_conversation"]["turns"] == []
+
+
+# routing (assistant_routing.feature)
+
+
+def _searched_since(platform, context) -> list[str]:
+    return platform.searched_for[context["searches_before"] :]
+
+
+@then(parsers.parse('my material was searched for "{query}"'))
+def searched_for(platform, context, query):
+    assert _searched_since(platform, context) == [query], platform.searched_for
+
+
+@then("my material was not searched for it")
+def not_searched(platform, context):
+    assert _searched_since(platform, context) == []
+
+
+@then(parsers.parse('my request was routed by "{model}" of "{provider}"'))
+def routed_by(platform, model, provider):
+    # the router's call, then the question agent's
+    assert platform.answered_with[-2] == (provider, model), platform.answered_with
+
+
+@then("the assistant replies to my small talk")
+def small_talk(context):
+    turn = context["turn"]
+    assert turn["kind"] == "chat" and turn["answer"].strip(), turn
+    assert turn["sources"] == []
+
+
+@then("the assistant tells me it can't help with that, and what it can do")
+def declined(context):
+    turn = context["turn"]
+    assert turn["kind"] == "declined", turn
+    assert turn["answer"].startswith("I can't help with that here.")
+    assert "questions about your material" in turn["answer"]
+    assert turn["sources"] == []

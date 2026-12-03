@@ -7,8 +7,9 @@ from types import SimpleNamespace as Shape
 import anthropic
 import pytest
 
-from qubit_notes.domain.assistant import Understood
+from qubit_notes.domain.assistant import TASKS, Answered
 from qubit_notes.domain.quizzes import WrittenQuiz
+from qubit_notes.domain.routing import _schema
 from qubit_notes.platform.port import PlatformError
 from qubit_notes.platform.standalone.ai import ProviderAI
 from qubit_notes.settings import Settings
@@ -62,10 +63,14 @@ def test_json_is_asked_for_with_structured_outputs_not_a_forced_tool(monkeypatch
     assert arguments["output_config"]["format"]["type"] == "json_schema"
 
 
-@pytest.mark.parametrize("model", [WrittenQuiz, Understood])
-def test_the_schema_is_one_the_api_takes(monkeypatch, model):
+@pytest.mark.parametrize(
+    "schema",
+    [WrittenQuiz.model_json_schema(), Answered.model_json_schema(), _schema(TASKS)],
+    ids=["quiz", "answer", "route"],
+)
+def test_the_schema_is_one_the_api_takes(monkeypatch, schema):
     asked = _anthropic(monkeypatch, _response(json.dumps(QUIZ)))
-    _ai().complete("System", "Write it", json_schema=model.model_json_schema())
+    _ai().complete("System", "Write it", json_schema=schema)
     schema = asked[0]["output_config"]["format"]["schema"]
     objects = list(_objects(schema))
     assert objects and all(o.get("additionalProperties") is False for o in objects)

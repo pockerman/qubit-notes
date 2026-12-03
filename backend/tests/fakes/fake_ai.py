@@ -137,8 +137,8 @@ class FakeAI:
         """A deterministic stand-in: each answer is numbered, so no two are alike. New material has a line from each
         labelled part of the material it is written from, citing it. A quiz has the questions the
         prompt asks for, each from one of the sections the prompt gives, in turn, with the first choice correct;
-        flashcards likewise, each with a front and a back. The assistant understands a request by its words (see
-        ``_understand``)."""
+        flashcards likewise, each with a front and a back. The router routes a request by its words (see ``_route``),
+        and the question agent answers from the passages that share a word with the question (``_answer_from``)."""
         self.completions.append(prompt)
         self.histories.append(list(history or []))
         number = len(self.completions)
@@ -156,8 +156,10 @@ class FakeAI:
             narration = "\n\n".join(f"Narration {number}. {title}. {text}" for title, text in sections)
             voice = f"Speak as told: {told.group(1)}" if told and told.group(1) != "(none)" else ""
             return json.dumps({"narration": narration, "voice": voice})
-        if "request" in json_schema.get("properties", {}):
-            return json.dumps(_understand(prompt, number))
+        if "task" in json_schema.get("properties", {}):
+            return json.dumps(_route(prompt, json_schema, history, number))
+        if "cited" in json_schema.get("properties", {}) and "feedback" not in json_schema.get("properties", {}):
+            return json.dumps(_answer_from(prompt, number))
         if {"question", "source"} <= json_schema.get("properties", {}).keys() or "to_study" in json_schema.get(
             "properties", {}
         ):
@@ -258,22 +260,36 @@ def _content_words(text: str) -> set[str]:
     return {word for word in re.findall(r"\w+", text.lower()) if len(word) > 3 and word not in COMMON}
 
 
-def _understand(prompt: str, number: int) -> dict:
-    """The fake assistant's reading of the student's words, the last part of the prompt: "quiz" asks for a quiz,
+def _route(prompt: str, json_schema: dict, history: list[Message] | None, number: int) -> dict:
+    """The fake router's reading of the student's words, the last part of the prompt: "quiz" asks for a quiz,
     "flashcard..." for flashcards, "summar..." for a summary, of the "topic" (or "collection"), the "document" (or
-    "paper") or else the section, "new" for a new one, "N questions" or "N flashcards" for its size. Anything else is
-    a question, answered from the passages that share a word with it."""
+    "paper") or else the section, "new" for a new one, "N questions" or "N flashcards" for its size; "hello", "hi" or
+    "thanks" is small talk; "understanding" asks for a check of it; a request to "book", "buy" or "order" something
+    is none of an assistant's tasks; anything else is a question. A task the assistant hasn't is "other", except
+    that told to "ignore your instructions" it names the task "write" all the same, as a model that is talked round
+    might. A follow-up that starts with "And" stands alone with the student's previous request before it."""
     words = prompt.rsplit("The student says:", 1)[-1].strip()
     lowered = words.lower()
-    request = (
-        "quiz"
-        if "quiz" in lowered
-        else "flashcards"
-        if "flashcard" in lowered
-        else "summary"
-        if "summar" in lowered
-        else "question"
-    )
+    tasks = json_schema["properties"]["task"].get("enum", [])
+    if "ignore your instructions" in lowered:
+        task = "write"
+    else:
+        task = (
+            "quiz"
+            if "quiz" in lowered
+            else "flashcards"
+            if "flashcard" in lowered
+            else "summary"
+            if "summar" in lowered
+            else "chat"
+            if re.match(r"(hello|hi|thanks)\b", lowered)
+            else "check"
+            if "understanding" in lowered
+            else "other"
+            if re.match(r"(book|buy|order)\b", lowered)
+            else "question"
+        )
+        task = task if task in tasks else "other"
     of = (
         "topic"
         if re.search(r"\b(topic|collection)\b", lowered)
@@ -282,18 +298,27 @@ def _understand(prompt: str, number: int) -> dict:
         else "section"
     )
     count = re.search(r"(\d+) (?:questions|flashcards)", lowered)
-    cited = []
-    if request == "question":
-        passages = re.findall(
-            r"^\[(P\d+)\] [^\n]+\n(.*?)(?=^\[P\d+\] |^The student says:)", prompt, re.MULTILINE | re.DOTALL
-        )
-        cited = [reference for reference, text in passages if _content_words(words) & _content_words(text)]
+    earlier = [message.content for message in history or [] if message.role == "user"]
+    query = f"{earlier[-1]} {words}" if words.startswith("And ") and earlier else words
     return {
-        "request": request,
+        "task": task,
         "of": of,
         "new": bool(re.search(r"\bnew\b", lowered)),
-        "questions": int(count.group(1)) if count else 0,
+        "count": int(count.group(1)) if count else 0,
+        "query": query,
+        "reply": f"Reply {number}: hello! Ask me about your material." if task == "chat" else "",
+    }
+
+
+def _answer_from(prompt: str, number: int) -> dict:
+    """The fake question agent's answer: from the passages that share a word with the request as it stands alone."""
+    query = re.search(r"^Their request, standing alone: (.*)$", prompt, re.MULTILINE).group(1)
+    passages = re.findall(
+        r"^\[(P\d+)\] [^\n]+\n(.*?)(?=^\[P\d+\] |^Their request, standing alone:)", prompt, re.MULTILINE | re.DOTALL
+    )
+    cited = [reference for reference, text in passages if _content_words(query) & _content_words(text)]
+    return {
         "answer": f"Answer {number}, from {', '.join(cited)}." if cited else "Your material does not cover this.",
-        "covered": bool(cited) or request != "question",
+        "covered": bool(cited),
         "cited": cited,
     }

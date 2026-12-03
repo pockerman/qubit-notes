@@ -9,7 +9,8 @@ Feature: Asking the assistant
   when the material does not cover the question, it says so rather than answer from
   elsewhere. A request for a summary, a quiz or flashcards is recognised as one, and gets
   the same saved summary, quiz or deck the student would get by asking for it directly (see
-  Summaries, Quizzes and Flashcards). "This section", "this document" and "this topic" refer to what the student
+  Summaries, Quizzes and Flashcards). Each request is routed to the agent that does it, and what
+  the assistant doesn't do is declined (see Routing what I ask the assistant). "This section", "this document" and "this topic" refer to what the student
   is reading or studying.
 
   The assistant keeps the conversation of each student on each material and each topic,

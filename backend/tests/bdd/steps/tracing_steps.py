@@ -158,6 +158,13 @@ def calls_with_outcomes(context, count, first, second):
     assert calls[0].error
 
 
+@then(parsers.parse('it has {count:d} calls to the AI, the first with the prompt "{first}", the second "{second}"'))
+def calls_with_prompts(context, count, first, second):
+    calls = _calls(context["trace"])
+    assert [call.prompt for call in calls] == [first, second], calls
+    assert all(call.outcome == "ok" for call in calls)
+
+
 @then('the trace "audio" records the text read aloud, and no audio')
 def audio_traced(students, context):
     speeches = [step for step in _last(context, students, "audio").steps if step.kind == "speech"]

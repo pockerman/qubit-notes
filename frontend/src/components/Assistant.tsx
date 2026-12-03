@@ -196,7 +196,7 @@ function Reply({ api, turn }: { api: StudyApi; turn: Turn }) {
     return <DeckView deck={turn.deck} />
   }
   return (
-    <section aria-label="Answer" className={turn.covered ? undefined : 'not-covered'}>
+    <section aria-label="Answer" className={turn.covered && turn.kind !== 'declined' ? undefined : 'not-covered'}>
       <Markdown text={turn.answer} />
       <Cited sources={turn.sources} />
     </section>
