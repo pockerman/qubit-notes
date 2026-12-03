@@ -257,12 +257,14 @@ export type Original = {
   lessons: { topic: string; document_id: string }[]
 }
 
-/** What a summary, a quiz, a deck of flashcards or a comprehension check is about: a section of a document, a whole
- * document, a topic, or (for a comprehension check) a whole subject. */
+/** What a summary, a quiz, a deck of flashcards or a comprehension check is about: a section of a document, several
+ * sections of one, a whole document, a topic, or (for a comprehension check) a whole subject. */
 export type Scope = {
   course_id: string
   document_id?: string | null
   section?: number | null
+  // several sections of the document, by position
+  sections?: number[] | null
   subject?: string | null
   topic?: string | null
 }
@@ -680,6 +682,15 @@ export class StudyApi {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
+    })
+  }
+
+  /** A deck of flashcards of the scope, of as many cards: the saved one, unless a new one is asked for. */
+  flashcards(scope: Scope, cards: number, fresh = false): Promise<Deck> {
+    return this.request('/flashcards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...scope, cards, new: fresh }),
     })
   }
 

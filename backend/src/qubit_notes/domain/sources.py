@@ -11,12 +11,14 @@ from qubit_notes.platform.port import IngestStatus, StudyPlatform
 
 
 class Scope(BaseModel):
-    """A section of a document (with its subsections), a whole document, a topic: every text of the topic, or a
-    subject: every text of every topic of it."""
+    """A section of a document (with its subsections), several sections of a document (each with its subsections), a
+    whole document, a topic: every text of the topic, or a subject: every text of every topic of it."""
 
     course_id: str
     document_id: str | None = None
     section: int | None = None
+    # several sections of the document, by position, in order; one is a section
+    sections: list[int] | None = None
     subject: str | None = None
     topic: str | None = None
 
@@ -30,12 +32,27 @@ class Scope(BaseModel):
             raise ValueError("a scope is either a document or a topic")
         if self.section is not None and self.document_id is None:
             raise ValueError("a section is of a document")
+        if self.sections is not None:
+            if self.document_id is None:
+                raise ValueError("sections are of a document")
+            if self.section is not None:
+                raise ValueError("a scope is a section or several, not both")
+            if not self.sections:
+                raise ValueError("sections are at least one")
+            chosen = sorted(set(self.sections))
+            # whichever order they are asked for in, and one is a section
+            if len(chosen) == 1:
+                self.section, self.sections = chosen[0], None
+            else:
+                self.sections = chosen
         return self
 
     @property
     def kind(self) -> str:
         if self.section is not None:
             return "section"
+        if self.sections is not None:
+            return "sections"
         if self.document_id:
             return "document"
         return "topic" if self.topic else "subject"
@@ -108,6 +125,8 @@ class Sources:
             if scope.kind == "section":
                 parts = self._reading.read(student, scope.course_id, document_id, scope.section)
                 sources += [_source(document_id, filename, part) for part in parts]
+            elif scope.kind == "sections":
+                sources += self._sections(student, scope.course_id, document_id, filename, scope.sections or [])
             else:
                 sources += self._whole(student, scope.course_id, document_id, filename)
         return Gathered(sources=sources, documents=documents)
@@ -152,6 +171,16 @@ class Sources:
             for d in sorted(texts, key=lambda d: (d.metadata.get("topic", ""), d.filename))
         }
 
+    def _sections(
+        self, student: str, course_id: str, document_id: str, filename: str, positions: list[int]
+    ) -> list[SourceText]:
+        """the sections chosen of the document, each with its subsections"""
+        sources = []
+        for position in positions:
+            for part in self._reading.read(student, course_id, document_id, position):
+                sources.append(_source(document_id, filename, part))
+        return _sections_of(sources)
+
     def _whole(self, student: str, course_id: str, document_id: str, filename: str) -> list[SourceText]:
         """every section of the document, reading each top section with its subsections"""
         sections = self._platform.list_sections(course_id, document_id)
@@ -163,6 +192,14 @@ class Sources:
                 read.add(part.section.position)
                 sources.append(_source(document_id, filename, part))
         return sources
+
+
+def _sections_of(sources: list[SourceText]) -> list[SourceText]:
+    """the sources in the document's order, each once: a section chosen with one of its subsections reads it twice"""
+    seen: dict[int, SourceText] = {}
+    for source in sources:
+        seen.setdefault(source.section, source)
+    return [seen[position] for position in sorted(seen)]
 
 
 def _source(document_id: str, filename: str, part) -> SourceText:

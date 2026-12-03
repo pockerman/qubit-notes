@@ -1,10 +1,13 @@
 @ai
 Feature: Flashcards
   As a student
-  I want the assistant to make flashcards of a section, a whole document or a whole topic
+  I want the assistant to make flashcards of a section, of several sections, of a whole document or of a whole topic
   So that I can learn the material's terms, facts and ideas by heart
 
-  A deck of flashcards is written by the AI from the material it covers. Each card has a
+  A deck of flashcards is written by the AI from the material it covers: a section of a material
+  with its subsections, several sections of a material, the whole material, or a topic. A deck of
+  several sections is of those sections, in whichever order they are asked for, and is apart from
+  the decks of each of them and of the whole material. Each card has a
   front, a question or a term, and a back, its answer, and cites the section it comes from.
   Decks are saved as quizzes are: asking for a deck again shows the saved one, and a new
   one is written only when the student asks for a new one. Earlier decks are kept, newest
@@ -36,6 +39,11 @@ Feature: Flashcards
       And every card has a front and a back
       And every card cites one of the sections "2 Shape functions" or "2.1 Linear elements" of "fem-notes.md"
 
+    Scenario: Get flashcards of several sections
+      When I ask for 3 flashcards of the sections "1 Introduction, 3 Assembly" of "fem-notes.md"
+      Then I get a deck of 3 flashcards
+      And every card cites one of the sections "1 Introduction" or "3 Assembly" of "fem-notes.md"
+
     Scenario: Get flashcards of a whole document
       When I ask for 5 flashcards of "fem-notes.md"
       Then I get a deck of 5 flashcards
@@ -65,6 +73,13 @@ Feature: Flashcards
       When I ask for 3 flashcards of the section "3 Assembly" of "fem-notes.md"
       Then I get the deck I got before
       And no new deck was written
+
+    Scenario: A deck of several sections is theirs, in any order
+      Given I have asked for 3 flashcards of the sections "1 Introduction, 3 Assembly" of "fem-notes.md"
+      When I ask for 3 flashcards of the sections "3 Assembly, 1 Introduction" of "fem-notes.md"
+      Then I get the deck I got before
+      When I ask for 3 flashcards of "fem-notes.md"
+      Then I get a deck I have not seen before
 
     Scenario: Ask for a new deck
       Given I have asked for 3 flashcards of the section "3 Assembly" of "fem-notes.md"

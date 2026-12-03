@@ -1925,6 +1925,46 @@ button:not([class]):not([role]):not([type='submit']) > .icon-svg {
   margin-right: 0;
 }
 
+/* flashcards of the sections ticked, beside the text (components/FlashcardsPanel.tsx) */
+.deck-form fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.deck-form legend {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 0.3rem;
+}
+
+.deck-sections {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.deck-sections label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.deck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.deck-actions input[type='number'] {
+  width: 5rem;
+}
+
 /* On a phone (features/ui_phone.feature): the bar keeps the app's name and its menu on one line, with the
    platform's status under them; the reader's header scrolls with the page, so the text has the screen; and a panel
    opened beside the text, such as the assistant, comes before it, where it is seen. */

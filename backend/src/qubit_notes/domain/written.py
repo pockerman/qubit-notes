@@ -12,12 +12,18 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
+def _joined(sections: list[int] | None) -> str | None:
+    """several sections as they are kept, e.g. "1,3"; they are in order, so a scope has one way to be written"""
+    return ",".join(str(position) for position in sections) if sections else None
+
+
 def scope_values(student: str, scope: Scope) -> dict:
     return {
         "student": student,
         "course_id": scope.course_id,
         "document_id": scope.document_id,
         "section": scope.section,
+        "sections": _joined(scope.sections),
         "subject": scope.subject,
         "topic": scope.topic,
     }
@@ -26,8 +32,9 @@ def scope_values(student: str, scope: Scope) -> dict:
 def of_scope(table: Table, student: str, scope: Scope):
     """a query of the student's rows about exactly the scope, newest first"""
     conditions = [table.c.student == student, table.c.course_id == scope.course_id]
-    for column in ("document_id", "section", "subject", "topic"):
-        value = getattr(scope, column)
+    values = scope_values(student, scope)
+    for column in ("document_id", "section", "sections", "subject", "topic"):
+        value = values[column]
         conditions.append(table.c[column].is_(None) if value is None else table.c[column] == value)
     return select(table).where(*conditions).order_by(table.c.created_at.desc())
 
@@ -43,6 +50,7 @@ def scope_of(row) -> Scope:
         course_id=row.course_id,
         document_id=row.document_id,
         section=row.section,
+        sections=[int(position) for position in row.sections.split(",")] if row.sections else None,
         subject=row.subject,
         topic=row.topic,
     )

@@ -395,6 +395,9 @@ def _what(scope: Scope, sources: list[Source]) -> str:
     if scope.section is not None:
         title = next((s.title for s in sources if s.section == scope.section), None)
         return f"the section {title}" if title else f"section {scope.section}"
+    if scope.sections:
+        titles = [next((s.title for s in sources if s.section == p), f"section {p}") for p in scope.sections]
+        return "the sections " + ", ".join(titles)
     return {"document": "the whole material", "topic": "the whole topic"}.get(scope.kind, "the whole subject")
 
 

@@ -35,7 +35,7 @@ Feature: The app on a phone
     When I open the course "Aeronautics"
     And I open "fem-notes.md" to read it
     Then the page is no wider than the screen
-    And each of "Edit, Download, AI, Check understanding, Audio" is within the screen
+    And each of "Edit, Download, AI, Check understanding, Flashcards, Audio" is within the screen
 
   Scenario: The assistant comes before the text
     When I open the course "Aeronautics"

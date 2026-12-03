@@ -696,6 +696,46 @@ def _deck(page):
     return _assistant(page).get_by_role("region", name="Flashcards").last
 
 
+# flashcards of the sections ticked (features/ui_reviews.feature)
+
+
+def _flashcards_panel(page: Page):
+    return page.get_by_role("complementary", name="Make flashcards")
+
+
+@when(parsers.parse('I choose "Flashcards" among the material\'s actions'))
+def choose_flashcards_action(page):
+    page.get_by_role("group", name="Material actions").get_by_role("button", name="Flashcards").click()
+
+
+@then(parsers.parse('the sections ticked for flashcards are "{titles}"'))
+def sections_ticked(page, titles):
+    sections = _flashcards_panel(page).get_by_role("group", name="Sections")
+    expect(sections.get_by_role("checkbox").first).to_be_visible()
+    ticked = sections.get_by_role("checkbox", checked=True)
+    expect(ticked).to_have_count(len(titles.split(", ")))
+    for title in titles.split(", "):
+        expect(sections.get_by_role("checkbox", name=title, exact=True)).to_be_checked()
+
+
+@when(parsers.parse('I tick "{title}" for flashcards'))
+def tick_for_flashcards(page, title):
+    _flashcards_panel(page).get_by_role("checkbox", name=title, exact=True).check()
+
+
+@when(parsers.parse("I make {count:d} flashcards of the sections ticked"))
+def make_flashcards(page, count):
+    panel = _flashcards_panel(page)
+    panel.get_by_label("Cards", exact=True).fill(str(count))
+    panel.get_by_role("button", name="Make flashcards").click()
+
+
+@then(parsers.parse("I see a deck of {count:d} flashcards beside the text"))
+def see_deck_beside(page, count):
+    deck = _flashcards_panel(page).get_by_role("region", name="Flashcards")
+    expect(deck.get_by_role("listitem", name=re.compile(r"^Card \d+$"))).to_have_count(count)
+
+
 @then(parsers.parse("I see a deck of {count:d} flashcards"))
 def see_deck(page, count):
     expect(_deck(page).get_by_role("listitem", name=re.compile(r"^Card \d+$"))).to_have_count(count)

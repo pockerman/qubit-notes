@@ -5,8 +5,9 @@ Feature: Asking the assistant in the browser
   So that I can get answers, summaries and quizzes as I read
 
   An "AI" button next to "Edit" and "Download" opens the assistant beside the text ("Check understanding", after
-  it, opens the comprehension check, and "Audio" the material's audio: see Checking my understanding in the browser
-  and Audio of a material in the browser). Summaries and quizzes are asked for there, in words: there are no
+  it, opens the comprehension check, "Flashcards" makes flashcards of the sections chosen, and "Audio" the
+  material's audio: see Checking my understanding in the browser, Flashcards and reviews in the browser and Audio of
+  a material in the browser). Summaries and quizzes are asked for there, in words: there are no
   separate buttons for them.
 
   The assistant offers to choose which of Anthropic and OpenAI answers, each with its model (see
@@ -58,7 +59,7 @@ Feature: Asking the assistant in the browser
   Scenario: There are no separate summary and quiz buttons
     When I open the course "Aeronautics"
     And I open "fem-notes.md" to read it
-    Then I see the buttons "Edit, Download, AI, Check understanding, Audio" together
+    Then I see the buttons "Edit, Download, AI, Check understanding, Flashcards, Audio" together
     But I see no "Summarise" or "Quiz me" button
 
   Scenario: Choose which provider answers, where the app has the keys of both
