@@ -2148,3 +2148,83 @@ def see_topic_finished(page, topic):
         .filter(has=page.get_by_role("link", name=topic, exact=True))
     )
     expect(row.locator(".topic-finished")).to_have_text("✓ Finished")
+
+
+# the app's colours, and on a phone (features/ui_navigation.feature, features/ui_phone.feature)
+
+TEAL = "rgb(19, 78, 94)"
+
+
+@given("my computer is in dark mode")
+def computer_in_dark_mode(page):
+    page.emulate_media(color_scheme="dark")
+
+
+@then("the page is white, with its headings in the app's teal")
+def page_white_headings_teal(page):
+    heading = page.get_by_role("main").get_by_role("heading").first
+    expect(heading).to_be_visible()
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") in ("rgb(255, 255, 255)",)
+    expect(heading).to_have_css("color", TEAL)
+
+
+@given("I am on a phone")
+def on_a_phone(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+
+
+def _within_screen(locator) -> bool:
+    return locator.evaluate("e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth }")
+
+
+@then("the page is no wider than the screen")
+def no_wider_than_screen(page):
+    expect(page.get_by_role("main")).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    width = page.evaluate("document.documentElement.scrollWidth")
+    screen = page.evaluate("document.documentElement.clientWidth")
+    assert width <= screen, f"{width} wide on a screen of {screen}"
+    # the body clips what is wider, so nothing may reach past the screen either
+    past = page.evaluate(
+        """() => [...document.querySelectorAll('main *')].filter(e => {
+             const r = e.getBoundingClientRect();
+             if (!r.width || r.right <= innerWidth + 1) return false;
+             for (let p = e.parentElement; p && p !== document.body; p = p.parentElement)
+               if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(p).overflowX)) return false;
+             return true }).map(e => e.tagName + '.' + e.className)"""
+    )
+    assert not past, past
+
+
+@then(parsers.re(r'each of "(?P<items>[^"]+)" is within the screen$'))
+def each_within_screen(page, items):
+    for item in items.split(", "):
+        button = (
+            page.get_by_role("main")
+            .get_by_role("button", name=item, exact=True)
+            .or_(page.get_by_role("main").get_by_role("link", name=item, exact=True))
+            .first
+        )
+        expect(button).to_be_visible()
+        assert _within_screen(button), item
+
+
+@then("the app's name and the menu are on one line of the bar")
+def name_and_menu_on_one_line(page):
+    bar = page.get_by_role("banner")
+    name = bar.get_by_role("heading", name="Qubit Notes").bounding_box()
+    menu = bar.get_by_role("button", name="Menu").bounding_box()
+    assert name and menu
+    # the menu's middle is level with the name, and both fit the screen
+    middle = menu["y"] + menu["height"] / 2
+    assert name["y"] <= middle <= name["y"] + name["height"], (name, menu)
+    assert menu["x"] + menu["width"] <= 390
+
+
+@then("I see the assistant before the material's text")
+def assistant_before_text(page):
+    assistant = page.get_by_role("main").get_by_role("heading", name="Assistant").first
+    text = page.get_by_role("main").get_by_role("heading", name="1 Introduction").last
+    expect(assistant).to_be_visible()
+    expect(text).to_be_visible()
+    assert assistant.bounding_box()["y"] < text.bounding_box()["y"]

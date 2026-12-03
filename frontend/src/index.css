@@ -1,8 +1,12 @@
-/* Deep teal and tangerine: teal for what is the app's (its bar, links, buttons), tangerine for what the student marks
-   (highlights) and what needs them */
+/* Deep teal and tangerine on white: teal for what is the app's (its bar, headings, links, buttons), tangerine for what
+   the student marks (highlights) and what needs them. The app is white whatever the computer's theme. */
 :root {
+  color-scheme: light;
   --bg: #ffffff;
-  --surface: #eefafb;
+  /* buttons, cards and panels: white, set off by their edge */
+  --surface: #ffffff;
+  /* a block of content set off from the text: code, a table's head, the assistant's replies */
+  --tint: #f3fafb;
   --text: #0d2226;
   --muted: #4f6a6f;
   --border: #cfe8eb;
@@ -13,13 +17,15 @@
   --good: #15803d;
   --warn: #b45309;
   --bad: #c2283b;
-  --hover: #ddf3f6;
+  /* what is pointed at or chosen */
+  --hover: #e6f6f8;
+  --heading: #134e5e;
   --bar: #134e5e;
   --bar-text: #ffffff;
   --bar-muted: #cde9ee;
   --bar-line: rgb(255 255 255 / 35%);
   --tangerine: #fb923c;
-  /* a highlighted passage: the text stays dark on it in either theme */
+  /* a highlighted passage, and the dark text on it */
   --highlight: #fed7aa;
   --highlight-text: #1f1206;
 
@@ -29,34 +35,18 @@
   background: var(--bg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #081619;
-    --surface: #0f2327;
-    --text: #e2f3f5;
-    --muted: #98b9be;
-    --border: #21434a;
-    --accent: #67e8f9;
-    --button: #0891b2;
-    --on-accent: #ffffff;
-    --good: #4ade80;
-    --warn: #fbbf24;
-    --bad: #fb7185;
-    --hover: #16323a;
-    --bar: #0b3540;
-    --bar-text: #e2f3f5;
-    --bar-muted: #a9cfd6;
-    --bar-line: rgb(255 255 255 / 22%);
-    --tangerine: #fdba74;
-    --highlight: #fed7aa;
-    --highlight-text: #1f1206;
-  }
-}
-
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* headings are the app's teal; the text under them stays dark, to read */
+h1,
+h2,
+h3,
+h4 {
+  color: var(--heading);
 }
 
 /* links are the app's teal, underlined only when pointed at, unless they're buttons */
@@ -149,6 +139,7 @@ body {
 
 .topbar h1 {
   font-size: 1.4rem;
+  color: var(--bar-text);
 }
 
 .session {
@@ -192,7 +183,7 @@ body {
 
 .course-link.selected,
 .course-link:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 
 .card {
@@ -406,7 +397,7 @@ button.icon:hover {
 
 .tab.selected {
   border-color: var(--border);
-  background: var(--surface);
+  background: var(--hover);
   color: var(--text);
   margin-bottom: -1px;
 }
@@ -502,6 +493,7 @@ button.icon:hover {
 
 .reader-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-left: auto;
 }
@@ -549,7 +541,7 @@ main:has(.reader) {
 
 .section-link.selected,
 .section-link:hover {
-  background: var(--surface);
+  background: var(--hover);
   color: var(--accent);
 }
 
@@ -578,7 +570,7 @@ main:has(.reader) {
 }
 
 .markdown th {
-  background: var(--surface);
+  background: var(--tint);
 }
 
 .table-scroll {
@@ -603,7 +595,7 @@ main:has(.reader) {
 }
 
 .markdown pre {
-  background: var(--surface);
+  background: var(--tint);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.6rem 0.8rem;
@@ -764,7 +756,7 @@ main:has(.reader) {
   margin: 0 0 0.4rem auto;
   width: fit-content;
   max-width: 85%;
-  background: var(--surface);
+  background: var(--tint);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.35rem 0.7rem;
@@ -1027,6 +1019,7 @@ label.inline input {
 }
 
 .wordmark {
+  white-space: nowrap;
   text-transform: lowercase;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -1518,7 +1511,7 @@ main {
 .saved {
   border-left: 3px solid var(--good);
   padding: 0.4rem 0.6rem;
-  background: var(--surface);
+  background: var(--tint);
   font-weight: 500;
 }
 
@@ -1568,7 +1561,7 @@ main {
 }
 
 .data-table th {
-  background: var(--surface);
+  background: var(--tint);
 }
 
 .data-table .tokens {
@@ -1621,7 +1614,7 @@ main {
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--tint);
   font-size: 0.85rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1820,7 +1813,7 @@ main {
   margin: 0 0 0 auto;
   width: fit-content;
   max-width: 85%;
-  background: var(--surface);
+  background: var(--tint);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.35rem 0.7rem;
@@ -1930,4 +1923,60 @@ button.secondary > .icon-svg,
 button.icon > .icon-svg,
 button:not([class]):not([role]):not([type='submit']) > .icon-svg {
   margin-right: 0;
+}
+
+/* On a phone (features/ui_phone.feature): the bar keeps the app's name and its menu on one line, with the
+   platform's status under them; the reader's header scrolls with the page, so the text has the screen; and a panel
+   opened beside the text, such as the assistant, comes before it, where it is seen. */
+@media (max-width: 640px) {
+  .app {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  main {
+    padding-inline: 0;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .topbar .brand {
+    display: contents;
+  }
+
+  .topbar h1 {
+    order: 1;
+    font-size: 1.2rem;
+    margin-block: 8px;
+  }
+
+  .topbar .session {
+    order: 2;
+  }
+
+  /* the platform's status, a badge or a button that opens why */
+  .topbar .brand > :not(h1) {
+    order: 3;
+    margin-bottom: 4px;
+  }
+
+  .topbar::after {
+    content: '';
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .reader-top {
+    position: static;
+  }
+
+  .reader-actions {
+    margin-left: 0;
+  }
+
+  .reader-body > .beside {
+    order: -1;
+  }
 }
