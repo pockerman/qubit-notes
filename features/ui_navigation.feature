@@ -14,6 +14,9 @@ Feature: The navigation bar
   admin is told to head to Settings to give it, with a link to its AI model view (see Settings in
   the browser); anyone else is told to ask an admin.
 
+  The app is white, with its headings in the bar's teal, whatever the theme of the student's
+  computer: in dark mode too.
+
   The app's logo writes its initial as a qubit's state is written, |Q⟩, with the closing bracket in
   tangerine. It is beside the app's name in the bar, and, on the bar's teal, the app's icon in the
   browser's tab and on a phone's home screen. Its buttons and menu items have a small icon before
@@ -23,6 +26,11 @@ Feature: The navigation bar
   Scenario: The app's logo, beside its name in the bar
     Given I am signed in as "maria"
     Then I see the app's logo beside its name in the bar
+
+  Scenario: The app is white in dark mode too
+    Given my computer is in dark mode
+    And I am signed in as "maria"
+    Then the page is white, with its headings in the app's teal
 
   Scenario: The app's icon, in the browser's tab
     Given I am signed in as "maria"
