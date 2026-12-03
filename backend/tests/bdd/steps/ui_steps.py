@@ -2268,3 +2268,58 @@ def assistant_before_text(page):
     expect(assistant).to_be_visible()
     expect(text).to_be_visible()
     assert assistant.bounding_box()["y"] < text.bounding_box()["y"]
+
+
+# the line between the text and the panel beside it (ui_study.feature)
+
+
+def _line(page: Page):
+    return page.get_by_role("separator", name="Resize the panel beside the text")
+
+
+def _panel_width(page: Page) -> float:
+    return page.locator(".reader-body > .beside").bounding_box()["width"]
+
+
+@when(
+    parsers.re(r"I drag the line between the text and the assistant (?P<pixels>\d+) pixels to the (?P<way>left|right)$")
+)
+def drag_line(page, context, pixels, way):
+    context.setdefault("panel_width", _panel_width(page))
+    box = _line(page).bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + min(box["height"] / 2, 100)
+    step = -int(pixels) if way == "left" else int(pixels)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + step / 2, y, steps=5)
+    page.mouse.move(x + step, y, steps=5)
+    page.mouse.up()
+
+
+@when("I move the line between the text and the assistant to the left with the arrow keys")
+def move_line(page, context):
+    context.setdefault("panel_width", _panel_width(page))
+    _line(page).focus()
+    for _ in range(3):
+        page.keyboard.press("ArrowLeft")
+
+
+@then(parsers.re(r"the assistant is (?P<pixels>\d+) pixels wider( than it was at first)?$"))
+def panel_wider(page, context, pixels):
+    wanted = context["panel_width"] + int(pixels)
+    for _ in range(20):
+        if abs(_panel_width(page) - wanted) <= 2:
+            break
+        page.wait_for_timeout(100)
+    assert abs(_panel_width(page) - wanted) <= 2, (_panel_width(page), wanted)
+
+
+@then("the assistant is wider than it was at first")
+def panel_wider_at_all(page, context):
+    assert _panel_width(page) > context["panel_width"] + 10, (_panel_width(page), context["panel_width"])
+
+
+@then(parsers.parse('what I asked, "{question}", is in view in the assistant'))
+def asked_in_view(page, question):
+    asked = _assistant(page).locator("li.turn .asked").filter(has_text=question).last
+    expect(asked).to_be_in_viewport()

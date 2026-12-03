@@ -519,7 +519,55 @@ main:has(.reader) {
 }
 
 .reader-body.with-assistant {
-  grid-template-columns: 11rem minmax(0, 1fr) minmax(22rem, 30rem);
+  /* as wide as the student made it, by moving the line between the text and it */
+  grid-template-columns: 11rem minmax(0, 1fr) var(--panel-width, minmax(22rem, 30rem));
+}
+
+.resize-line {
+  display: none;
+}
+
+/* the line between the text and the panel beside it, in the gap left of the panel's own line */
+@media (min-width: 961px) {
+  .reader-body.with-assistant > .beside,
+  .reader-body.with-assistant > .resize-line {
+    grid-column: -2;
+    grid-row: 1;
+  }
+
+  .resize-line {
+    display: block;
+    position: sticky;
+    top: calc(var(--reader-top, 0px) + 0.75rem);
+    align-self: start;
+    justify-self: start;
+    z-index: 2;
+    width: 1.25rem;
+    height: calc(100vh - var(--reader-top, 0px) - 1.5rem);
+    margin-left: -1.25rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .resize-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -1px;
+    width: 3px;
+    border-radius: 2px;
+  }
+
+  .resize-line:hover::after,
+  .resize-line:focus-visible::after,
+  .resize-line.dragging::after {
+    background: var(--accent);
+  }
+
+  .resize-line:focus-visible {
+    outline: none;
+  }
 }
 
 .outline ol {
@@ -543,12 +591,6 @@ main:has(.reader) {
 .section-link:hover {
   background: var(--hover);
   color: var(--accent);
-}
-
-.section-link.opened::after {
-  /* no alternative text: aria-description says it, and the section keeps its name */
-  content: ' ✓' / '';
-  color: var(--muted);
 }
 
 .section-text {

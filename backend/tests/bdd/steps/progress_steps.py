@@ -1,6 +1,7 @@
-"""Steps of reading_progress.feature and of the sections marked as opened in the reader."""
+"""Steps of reading_progress.feature, and of the sections opened in the reader."""
 
 import re
+import time
 
 from pytest_bdd import given, parsers, then, when
 from sqlalchemy import select
@@ -88,18 +89,28 @@ def nothing_kept(client, students):
     assert rows == []
 
 
-@then(parsers.parse('the sections "{titles}" are marked as opened'))
-def sections_marked(page, titles):
+@then(parsers.parse('the app keeps that I have opened "{titles}" of "{filename}", and not "{other}"'))
+def opened_kept(students, titles, filename, other):
+    sections = students.open(students.find_material(filename)).json()["sections"]
+    title = {section["position"]: section["title"] for section in sections}
+    wanted = {t.strip() for t in titles.split(",")}
+    # the reader tells the app in the background
+    for _ in range(50):
+        opened = {title[position] for position in _progress(students, filename)["opened"]}
+        if opened == wanted:
+            break
+        time.sleep(0.1)
+    assert opened == wanted, opened
+    assert other not in opened
+
+
+@then("no section is marked as opened")
+def none_marked(page):
     from playwright.sync_api import expect
 
-    for title in titles.split(","):
-        section = page.get_by_role("navigation", name="Sections").get_by_role("button", name=title.strip(), exact=True)
-        expect(section).to_have_class(OPENED)
-
-
-@then(parsers.parse('the section "{title}" is not marked as opened'))
-def section_not_marked(page, title):
-    from playwright.sync_api import expect
-
-    section = page.get_by_role("navigation", name="Sections").get_by_role("button", name=title, exact=True)
-    expect(section).not_to_have_class(OPENED)
+    sections = page.get_by_role("navigation", name="Sections").get_by_role("button")
+    expect(sections.first).to_be_visible()
+    for i in range(sections.count()):
+        expect(sections.nth(i)).not_to_have_class(OPENED)
+        expect(sections.nth(i)).not_to_have_attribute("aria-description", OPENED)
+        assert sections.nth(i).evaluate("e => getComputedStyle(e, '::after').content") in ("none", "normal", '""')

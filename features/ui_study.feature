@@ -10,6 +10,11 @@ Feature: Asking the assistant in the browser
   a material in the browser). Summaries and quizzes are asked for there, in words: there are no
   separate buttons for them.
 
+  The line between the text and the assistant can be dragged, or moved with the arrow keys once
+  it has the focus, to give the assistant more or less of the page; the width chosen is kept in
+  the browser. A reply that comes is shown from the start, under what was asked, however long the
+  conversation and its replies are.
+
   The assistant offers to choose which of Anthropic and OpenAI answers, each with its model (see
   The AI's model). One the app has no key for is shown, but can't be chosen: pointing at it, or
   moving to it from the keyboard, says above it that it isn't available as its API key is missing.
@@ -85,3 +90,30 @@ Feature: Asking the assistant in the browser
     Then I am told above it that it is not available, as its API key is missing
     When I choose the AI "OpenAI · gpt-5"
     Then the AI chosen is "Anthropic · claude-sonnet-5-5"
+
+  Scenario: A long reply is shown from what I asked
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I open the assistant
+    And I ask "Quiz me with 20 questions on the whole document"
+    And I ask "Write a new quiz with 20 questions on the whole document"
+    Then what I asked, "Write a new quiz with 20 questions on the whole document", is in view in the assistant
+
+  Scenario: Give the assistant more of the page by dragging the line beside it
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I open the assistant
+    And I drag the line between the text and the assistant 150 pixels to the left
+    Then the assistant is 150 pixels wider
+    When I drag the line between the text and the assistant 75 pixels to the right
+    Then the assistant is 75 pixels wider than it was at first
+    When I come back to the page later
+    And I open the assistant
+    Then the assistant is 75 pixels wider than it was at first
+
+  Scenario: Move the line beside the assistant with the keyboard
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I open the assistant
+    And I move the line between the text and the assistant to the left with the arrow keys
+    Then the assistant is wider than it was at first

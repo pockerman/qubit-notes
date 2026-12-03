@@ -43,8 +43,7 @@ Feature: Reading material in the browser
     Then the section "1 Introduction" is the one being read
     When I scroll to the section "2 Shape functions"
     Then the section "2 Shape functions" is the one being read
-    And the sections "1 Introduction, 2 Shape functions" are marked as opened
-    And the section "3 Assembly" is not marked as opened
+    And the app keeps that I have opened "1 Introduction, 2 Shape functions" of "fem-notes.md", and not "3 Assembly"
 
   Scenario: The material's name and actions stay in view as I scroll
     Given I am signed in as "maria"
@@ -54,7 +53,7 @@ Feature: Reading material in the browser
     And I scroll to the end of the material
     Then I see the material's name and its actions
 
-  Scenario: The sections I have opened are marked
+  Scenario: The sections I have opened are kept, but not marked
     Given I am signed in as "maria"
     And I have uploaded "fem-notes.md" to "aeronautics/numerical-methods/finite-elements" with the content:
       """
@@ -73,8 +72,8 @@ Feature: Reading material in the browser
     When I open the course "Aeronautics"
     And I open "fem-notes.md" to read it
     And I choose the section "2 Shape functions"
-    Then the sections "1 Introduction, 2 Shape functions, 2.1 Linear elements" are marked as opened
-    And the section "3 Assembly" is not marked as opened
+    Then the app keeps that I have opened "1 Introduction, 2 Shape functions, 2.1 Linear elements" of "fem-notes.md", and not "3 Assembly"
+    And no section is marked as opened
 
   Scenario: The text takes most of the page
     Given I am signed in as "maria"
