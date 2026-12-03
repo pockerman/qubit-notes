@@ -17,6 +17,7 @@ PROMPTS = [
     "comprehension-check",
     "flashcards",
     "generating",
+    "question-agent",
     "quiz",
     "study-assistant",
     "summaries",

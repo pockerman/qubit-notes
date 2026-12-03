@@ -2,7 +2,9 @@
 
 An assistant's tasks are its own, set here in code, not left to the AI: the router, a call to the fast model of the
 AI's provider, only names which of them a request is, or "other" when it is none of them, so no wording of a request
-makes an assistant do what isn't one of its tasks. A task named that isn't the assistant's is taken as "other".
+makes an assistant do what isn't one of its tasks. It can also name a request the app does elsewhere, e.g. with a
+button, which the assistant doesn't do either, so the student can be told where. A task named that is none of these
+is taken as "other".
 
 The router also makes a follow-up stand alone, e.g. "And why?" whole from the conversation, so the material is
 searched for what the student means. A reply the router gives that can't be used is taken as the assistant's
@@ -43,11 +45,15 @@ class Route(BaseModel):
     prompt: str | None = None
 
 
-def _schema(tasks: dict[str, str]) -> dict:
+def _schema(tasks: dict[str, str], elsewhere: dict[str, str] | None = None) -> dict:
     schema = Route.model_json_schema()
     del schema["properties"]["prompt"]
-    schema["properties"]["task"]["enum"] = [*tasks, OTHER]
+    schema["properties"]["task"]["enum"] = [*tasks, *(elsewhere or {}), OTHER]
     return schema
+
+
+def _listed(tasks: dict[str, str]) -> str:
+    return "\n".join(f"- {name}: {what}" for name, what in tasks.items())
 
 
 class Router:
@@ -67,12 +73,15 @@ class Router:
         reading: str,
         history: list[Message],
         request: str,
+        elsewhere: dict[str, str] | None = None,
     ) -> Route:
-        """the task of ``tasks``, by name with what it does, the request is, or OTHER; ``default`` if the router's
-        reply can't be used"""
+        """the task of ``tasks``, by name with what it does, the request is, or of ``elsewhere``, what the app does
+        but not this assistant, or OTHER; ``default`` if the router's reply can't be used"""
         system = prompts.load("assistant-router")
-        listed = "\n".join(f"- {name}: {what}" for name, what in tasks.items())
-        prompt = f"The student is {reading}.\n\nThe tasks:\n{listed}\n\nThe student says:\n{request}"
+        prompt = f"The student is {reading}.\n\nThe tasks:\n{_listed(tasks)}\n\n"
+        if elsewhere:
+            prompt += f"Done elsewhere in the app, not by this assistant:\n{_listed(elsewhere)}\n\n"
+        prompt += f"The student says:\n{request}"
         token = chosen_ai.set(self._fast())
         try:
             reply = self._ai.complete(
@@ -80,7 +89,7 @@ class Router:
                 purpose,
                 system,
                 prompt,
-                json_schema=_schema(tasks),
+                json_schema=_schema(tasks, elsewhere),
                 history=history,
                 usable=lambda text: Route.model_validate(json.loads(text)),
             )
@@ -90,7 +99,7 @@ class Router:
             route = Route(task=default)
         finally:
             chosen_ai.reset(token)
-        if route.task not in tasks:
+        if route.task not in tasks and route.task not in (elsewhere or {}):
             route.task = OTHER
         route.query = route.query.strip() or request
         route.prompt = system.ref

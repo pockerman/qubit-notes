@@ -9,6 +9,7 @@ anything else is declined.
 """
 
 import json
+import re
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -52,13 +53,39 @@ TASKS = {
     "summary": 'a summary, asked for in so many words, e.g. "Summarise this section"',
     "quiz": 'to be quizzed or tested, e.g. "Quiz me on the whole document"',
     "flashcards": 'flashcards, or cards to learn from, e.g. "Make flashcards of this section"',
-    "chat": 'small talk that asks nothing of their material, e.g. "Hello" or "Thanks!"',
+    "chat": (
+        "small talk: a greeting, thanks, or a question about the assistant itself or about what was said in this "
+        'conversation, e.g. "Hello", "Thanks!", "What is your name?" or "What did I ask before?"; never a question '
+        "about anything else, such as the date, the news or general knowledge"
+    ),
 }
-# what the assistant says of a request that is none of its tasks
-DECLINED = (
-    "I can't help with that here. I answer questions about your material, and write summaries, quizzes and "
-    "flashcards of it."
-)
+# reading a material, its flashcards are made with "Flashcards" among its actions, for the sections ticked there, not
+# by the assistant (features/assistant_routing.feature)
+READING_ELSEWHERE = {"flashcards": TASKS["flashcards"]}
+# what the assistant says of a request done elsewhere
+ELSEWHERE = {
+    "flashcards": (
+        "I can't make flashcards here: use the Flashcards button above the text, and tick the sections you want "
+        "cards of."
+    )
+}
+
+
+# the references of passages, e.g. (P1) or [P1, P3], which the answer mustn't show: its sources are shown below it
+PASSAGE_REFERENCES = re.compile(r"\s*[(\[]P\d+(?:\s*[,;]\s*P\d+)*[)\]]")
+
+# what the assistant writes, by the task that writes it
+WRITES = {"summary": "summaries", "quiz": "quizzes", "flashcards": "flashcards"}
+
+
+def _declined(tasks: dict[str, str]) -> str:
+    """what the assistant says of a request that is none of its tasks"""
+    writes = [what for task, what in WRITES.items() if task in tasks]
+    return f"I can't help with that here. I answer questions about your material, and write {_and(writes)} of it."
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
 class Answered(BaseModel):
@@ -94,7 +121,7 @@ class Turn(BaseModel):
     # the student's rating of the reply, if they rated it
     rating: Rating | None = None
     # the prompt it was answered with, or for anything but an answer routed with, and its version, e.g.
-    # study-assistant@2
+    # question-agent@1
     prompt: str | None = None
 
 
@@ -194,10 +221,13 @@ class Assistant:
         trace: Trace,
     ) -> tuple[Turn, str]:
         history = self._platform.conversation_context(conversation_id)
-        route = self._router.route(student, "assistant", TASKS, "question", reading, history, question)
+        tasks, elsewhere = self._tasks(student, where)
+        route = self._router.route(student, "assistant", tasks, "question", reading, history, question, elsewhere)
 
         turn = {"id": uuid.uuid4().hex, "question": question, "created_at": now(), "prompt": route.prompt}
-        if route.task == "question":
+        if route.task in elsewhere:
+            turn |= {"kind": "declined", "answer": ELSEWHERE[route.task]}
+        elif route.task == "question":
             turn |= self._answer(student, where, course_id, reading, history, question, route, trace)
         elif route.task == "summary":
             summary = self._summaries.get(student, self._scope(student, where, route.of), route.new)
@@ -215,8 +245,15 @@ class Assistant:
         elif route.task == "chat":
             turn |= {"kind": "chat", "answer": route.reply.strip() or "Hello! Ask me anything about your material."}
         else:
-            turn |= {"kind": "declined", "answer": DECLINED}
+            turn |= {"kind": "declined", "answer": _declined(tasks)}
         return Turn(**turn), trace.id
+
+    def _tasks(self, student: str, where: Scope) -> tuple[dict[str, str], dict[str, str]]:
+        """the assistant's tasks where the student is, and what is done elsewhere there: reading a material, its
+        flashcards are made with its own button"""
+        if where.document_id and self._reading.open(student, where.course_id, where.document_id).kind == "text":
+            return {t: what for t, what in TASKS.items() if t not in READING_ELSEWHERE}, READING_ELSEWHERE
+        return TASKS, {}
 
     def _answer(
         self,
@@ -243,11 +280,11 @@ class Assistant:
             ],
             course_id,
         )
-        system = prompts.load("study-assistant")
+        system = prompts.load("question-agent")
         answered = self._answered(student, system, history, reading, passages, question, route.query)
         cited = [passages[ref][0] for ref in dict.fromkeys(answered.cited) if ref in passages]
         covered = answered.covered and bool(cited)
-        answer = answered.answer.strip() or "Your material does not cover this."
+        answer = PASSAGE_REFERENCES.sub("", answered.answer).strip() or "Your material does not cover this."
         return {
             "kind": "answer",
             "answer": answer,

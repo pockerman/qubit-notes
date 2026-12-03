@@ -262,7 +262,7 @@ function ReplyActions({ api, turn, onRated }: { api: StudyApi; turn: Turn; onRat
   )
 }
 
-/** The assistant: the student asks in their own words, for answers, summaries, quizzes and flashcards. */
+/** The assistant: the student asks in their own words, for answers, summaries and quizzes, and on a topic flashcards. */
 export function Assistant({ api, where, label, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[] | null>(null)
   const [question, setQuestion] = useState('')
@@ -330,8 +330,11 @@ export function Assistant({ api, where, label, onClose }: Props) {
       <ol className="turns" aria-label="Conversation">
         {turns?.length === 0 && !asking && (
           <li className="note">
-            Ask about your material, or ask for a summary, a quiz or flashcards, e.g. “Summarise this section”, “Quiz
-            me with 5 questions on the whole document” or “Make flashcards of this topic”.
+            {where.document_id
+              ? 'Ask about your material, or ask for a summary or a quiz, e.g. “Summarise this section” or “Quiz me ' +
+                'with 5 questions on the whole document”. Flashcards are made with the Flashcards button.'
+              : 'Ask about your material, or ask for a summary, a quiz or flashcards, e.g. “Summarise this topic”, ' +
+                '“Quiz me with 5 questions” or “Make flashcards of this topic”.'}
           </li>
         )}
         {turns?.map((turn) => (

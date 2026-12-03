@@ -1,5 +1,7 @@
 """Steps of ask.feature: asking the assistant while reading a material."""
 
+import re
+
 from pytest_bdd import given, parsers, then, when
 
 from tests.bdd.steps.study_steps import _document_scope, _section_scope, _topic_scope
@@ -39,6 +41,11 @@ def _cited(turn: dict) -> set[tuple[str, str]]:
 
 
 # where the student is, and what they ask
+
+
+@given(parsers.parse('I am studying the topic "{location}"'))
+def studying_topic(students, context, location):
+    context["where"] = _topic_scope(students, location)
 
 
 @given(parsers.parse('I am reading the section "{title}" of "{filename}"'))
@@ -141,6 +148,14 @@ def quiz_on_document(students, context, count, filename):
     assert _same_scope(turn["quiz"]["scope"], _document_scope(students, filename))
 
 
+@then(parsers.parse('the assistant gives me {count:d} flashcards of the topic "{location}"'))
+def flashcards_of_topic(students, context, count, location):
+    turn = context["turn"]
+    assert turn["kind"] == "flashcards" and turn["deck"], turn
+    assert len(turn["deck"]["cards"]) == count
+    assert _same_scope(turn["deck"]["scope"], _topic_scope(students, location))
+
+
 @then(parsers.parse('the assistant gives me {count:d} flashcards of "{filename}"'))
 def flashcards_of_document(students, context, count, filename):
     turn = context["turn"]
@@ -240,3 +255,22 @@ def declined(context):
     assert turn["answer"].startswith("I can't help with that here.")
     assert "questions about your material" in turn["answer"]
     assert turn["sources"] == []
+
+
+@then("the answer doesn't show the references of its passages")
+def no_references(context):
+    turn = context["turn"]
+    assert turn["sources"], turn
+    assert not re.search(r"\bP\d+\b", turn["answer"]), turn["answer"]
+
+
+@then("the assistant tells me to make flashcards with the Flashcards button")
+def flashcards_elsewhere(context):
+    turn = context["turn"]
+    assert turn["kind"] == "declined" and turn["deck"] is None, turn
+    assert "Flashcards button" in turn["answer"], turn["answer"]
+
+
+@then("it doesn't say it writes flashcards")
+def no_flashcards_offered(context):
+    assert "flashcards" not in context["turn"]["answer"], context["turn"]["answer"]

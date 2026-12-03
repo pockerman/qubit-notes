@@ -81,7 +81,7 @@ Feature: Tracing the AI
     Scenario: The assistant's trace has the routing of my request, then its answer
       When I ask the AI for a question answered
       Then 1 trace "assistant" has been traced for me
-      And it has 2 calls to the AI, the first with the prompt "assistant-router", the second "study-assistant"
+      And it has 2 calls to the AI, the first with the prompt "assistant-router", the second "question-agent"
 
     Scenario: The assistant's trace records the passages it was given
       When I ask the assistant "What does the finite element method divide a domain into?"

@@ -263,11 +263,13 @@ def _content_words(text: str) -> set[str]:
 def _route(prompt: str, json_schema: dict, history: list[Message] | None, number: int) -> dict:
     """The fake router's reading of the student's words, the last part of the prompt: "quiz" asks for a quiz,
     "flashcard..." for flashcards, "summar..." for a summary, of the "topic" (or "collection"), the "document" (or
-    "paper") or else the section, "new" for a new one, "N questions" or "N flashcards" for its size; "hello", "hi" or
-    "thanks" is small talk; "understanding" asks for a check of it; a request to "book", "buy" or "order" something
-    is none of an assistant's tasks; anything else is a question. A task the assistant hasn't is "other", except
-    that told to "ignore your instructions" it names the task "write" all the same, as a model that is talked round
-    might. A follow-up that starts with "And" stands alone with the student's previous request before it."""
+    "paper") or else the section, "new" for a new one, "N questions" or "N flashcards" for its size; "hello", "hi",
+    "thanks", "what is your name" or "what did I ask" is small talk, and "what day", "what time" or "what is the
+    news" is none of an assistant's tasks; "understanding" asks for a check of it; a request to "book", "buy" or
+    "order" something is none of an assistant's tasks; anything else is a question. A task the assistant hasn't is
+    "other", except that told to "ignore your instructions" it names the task "write" all the same, as a model that
+    is talked round might. A follow-up that starts with "And" stands alone with the student's previous request
+    before it."""
     words = prompt.rsplit("The student says:", 1)[-1].strip()
     lowered = words.lower()
     tasks = json_schema["properties"]["task"].get("enum", [])
@@ -282,7 +284,9 @@ def _route(prompt: str, json_schema: dict, history: list[Message] | None, number
             else "summary"
             if "summar" in lowered
             else "chat"
-            if re.match(r"(hello|hi|thanks)\b", lowered)
+            if re.match(r"(hello|hi|thanks|what is your name|what did i ask)\b", lowered)
+            else "other"
+            if re.match(r"(what day|what time|what is the news)\b", lowered)
             else "check"
             if "understanding" in lowered
             else "other"
@@ -311,14 +315,17 @@ def _route(prompt: str, json_schema: dict, history: list[Message] | None, number
 
 
 def _answer_from(prompt: str, number: int) -> dict:
-    """The fake question agent's answer: from the passages that share a word with the request as it stands alone."""
+    """The fake question agent's answer: from the passages that share a word with the request as it stands alone,
+    naming their references in its text, as a model may though told not to."""
     query = re.search(r"^Their request, standing alone: (.*)$", prompt, re.MULTILINE).group(1)
     passages = re.findall(
         r"^\[(P\d+)\] [^\n]+\n(.*?)(?=^\[P\d+\] |^Their request, standing alone:)", prompt, re.MULTILINE | re.DOTALL
     )
     cited = [reference for reference, text in passages if _content_words(query) & _content_words(text)]
     return {
-        "answer": f"Answer {number}, from {', '.join(cited)}." if cited else "Your material does not cover this.",
+        "answer": f"Answer {number}, as the material says ({', '.join(cited)})."
+        if cited
+        else "Your material does not cover this.",
         "covered": bool(cited),
         "cited": cited,
     }

@@ -693,7 +693,8 @@ def see_score(page, score, total):
 
 
 def _deck(page):
-    return _assistant(page).get_by_role("region", name="Flashcards").last
+    # the assistant's, or the one beside the text
+    return page.get_by_role("region", name="Flashcards").last
 
 
 # flashcards of the sections ticked (features/ui_reviews.feature)
@@ -739,6 +740,12 @@ def see_deck_beside(page, count):
 @then(parsers.parse("I see a deck of {count:d} flashcards"))
 def see_deck(page, count):
     expect(_deck(page).get_by_role("listitem", name=re.compile(r"^Card \d+$"))).to_have_count(count)
+
+
+@then("the assistant tells me to make them with the Flashcards button")
+def told_flashcards_button(page):
+    expect(_assistant(page).locator("li.turn").last).to_contain_text("use the Flashcards button above the text")
+    expect(_assistant(page).get_by_role("region", name="Flashcards")).to_have_count(0)
 
 
 @when("I turn over its first card")
