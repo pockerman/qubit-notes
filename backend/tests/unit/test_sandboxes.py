@@ -240,6 +240,18 @@ print(np.linalg.solve(J, np.array([2.0, 6.0, 12.0])))
 
 
 @python
+def test_python_has_bitsim():
+    source = """import bitsim
+from bitsim.dynamics import FixedWingParameters, trim_level_flight
+trim = trim_level_flight(FixedWingParameters.aerosonde(), 25.0)
+print(trim.converged, round(trim.controls.throttle, 3))
+"""
+    run = _python().run(source)
+    assert run.exit_code == 0, run.output
+    assert run.output.strip() == "True 0.773"
+
+
+@python
 def test_python_has_no_network_and_is_not_root():
     source = """import os, socket
 try:
