@@ -229,6 +229,17 @@ def test_python_printing_forever_is_cut_off_and_stopped():
 
 
 @python
+def test_python_has_numpy():
+    source = """import numpy as np
+J = np.diag([2.0, 3.0, 6.0])
+print(np.linalg.solve(J, np.array([2.0, 6.0, 12.0])))
+"""
+    run = _python().run(source)
+    assert run.exit_code == 0, run.output
+    assert run.output.strip() == "[1. 2. 2.]"
+
+
+@python
 def test_python_has_no_network_and_is_not_root():
     source = """import os, socket
 try:
