@@ -251,7 +251,7 @@ editor" (`features/go_programs.feature`, `python_programs.feature`, `cpp_program
 an empty database in memory of its own each run. Each program is run in a container of its own, thrown away
 afterwards, of its language's image, which `make go-runner`, `python-runner`, `cpp-runner` and `sql-runner` make: no
 network, an unprivileged user without capabilities, and limits on memory, CPU, processes, file sizes and time (20
-seconds to build and run). Only each language's standard library is there, and NumPy for Python. `./start_local.sh` builds the images and
+seconds to build and run). Only each language's standard library is there, and for Python NumPy and [bitsim](https://github.com/pockerman/bitsim), the robot and drone simulation library of the robotics lessons. `./start_local.sh` builds the images and
 sets `QUBIT_NOTES_GO_RUNNER`, `QUBIT_NOTES_PYTHON_RUNNER`, `QUBIT_NOTES_CPP_RUNNER` and `QUBIT_NOTES_SQL_RUNNER` to
 `docker`. They are `off` by default, and the container image doesn't run programs: whatever can start Docker
 containers controls the machine, so a deployment needs a runner of its own, on a machine that does nothing else,
