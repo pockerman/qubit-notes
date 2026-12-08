@@ -111,6 +111,8 @@ def create_app(
     app = FastAPI(title="Qubit Notes", lifespan=_lifespan)
     app.state.platform = platform
     app.state.settings = settings
+    # the app's database, whose connections whoever made the app may close: the tests do, after every scenario
+    app.state.database = database
     app.state.authenticator = authenticator(settings)
     app.state.account = Account(settings)
     # the keys the admins gave the app, given to its platform again

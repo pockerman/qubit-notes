@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+import sqlalchemy
 import uvicorn
 from fastapi.testclient import TestClient
 
@@ -89,23 +90,24 @@ class RestartablePlatform:
     def __init__(self, settings: Settings, ai):
         self.settings = settings
         self._ai = ai
+        self._database = storage.connect(self.settings.database_url)
         self.current = self._start()
 
     def _start(self, ai=None) -> StandalonePlatform:
         model = self.settings.embedding_model
         if model not in _embedders:
             _embedders[model] = embedder_from(self.settings)
-        return StandalonePlatform(
-            self.settings,
-            storage.connect(self.settings.database_url),
-            embedder=_embedders[model],
-            ai=ai or self._ai or None,
-        )
+        return StandalonePlatform(self.settings, self._database, embedder=_embedders[model], ai=ai or self._ai or None)
 
     def restart(self, ai=None, **settings) -> None:
         self.current.stop()
         self.settings = self.settings.model_copy(update=settings)
         self.current = self._start(ai)
+
+    def stop(self) -> None:
+        """stops the platform, and closes its connections to the database"""
+        self.current.stop()
+        self._database.dispose()
 
     def __getattr__(self, name):
         return getattr(self.current, name)
@@ -125,7 +127,7 @@ def platform(request, on_gogi, on_standalone, tmp_path):
     if on_standalone:
         platform = _standalone(request, tmp_path)
         yield platform
-        platform.current.stop()
+        platform.stop()
         return
     if not on_gogi:
         yield FakePlatform()
@@ -140,6 +142,23 @@ def platform(request, on_gogi, on_standalone, tmp_path):
         yield GogiPlatform(Settings(gateway_url=KEYS_GATEWAY, gogi_api_key="gogi_" + uuid.uuid4().hex))
     else:
         yield GogiPlatform(Settings())
+
+
+@pytest.fixture(autouse=True)
+def empty_database():
+    """Every scenario starts with the app's data empty. An in-memory database or a scenario's own file is; one on
+    Postgres is shared by the run's scenarios, so its tables are emptied first."""
+    if TEST_DATABASE_URL.startswith("sqlite"):
+        return
+    engine = storage.connect(TEST_DATABASE_URL)
+    try:
+        with engine.begin() as connection:
+            tables = [name for name in sqlalchemy.inspect(connection).get_table_names() if name != "alembic_version"]
+            if tables:
+                names = ", ".join(f'"{name}"' for name in tables)
+                connection.execute(sqlalchemy.text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture(scope="session")
@@ -210,9 +229,13 @@ def app(request, platform, tmp_path):
                 "cognito_api_url": f"{cognito.base_url}/",
             }
         )
-    yield create_app(platform=platform, settings=settings)
+    app = create_app(platform=platform, settings=settings)
+    yield app
     # the app's prompts are the package's again, for whatever runs next
     prompts.use(prompts.Prompts())
+    # and its connections to the database are closed: on Postgres, a run's scenarios would otherwise use up the
+    # connections it allows
+    app.state.database.dispose()
 
 
 @pytest.fixture
