@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from pytest_bdd import given, parsers, then, when
 
 from qubit_notes.domain.images import MB
-from tests.images import UNSAFE_SVGS, make_image, make_png
+from tests.images import SAFE_SVGS, UNSAFE_SVGS, make_image, make_png
 
 
 def _images_path(material: dict) -> str:
@@ -69,7 +69,8 @@ def add_referred_image(students, context, path, filename):
 @when(parsers.parse('I add an SVG with {what} as "{path}" to "{filename}", which it refers to'))
 def add_unsafe_svg(students, context, what, path, filename):
     _refer_to(students, filename, path)
-    _add(students, context, filename, PurePosixPath(path).name, UNSAFE_SVGS[what], path)
+    svg = {**SAFE_SVGS, **UNSAFE_SVGS}[what]
+    _add(students, context, filename, PurePosixPath(path).name, svg, path)
 
 
 @when(parsers.parse('I add an image of {size:d} MB as "{path}" to "{filename}"'))
