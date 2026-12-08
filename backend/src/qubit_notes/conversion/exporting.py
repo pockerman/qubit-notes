@@ -107,7 +107,7 @@ def _epub(title: str, markdown: str, images: dict[str, bytes]) -> bytes:
     book.add_item(style)
     for path, content in images.items():
         suffix = PurePosixPath(path).suffix.lower().lstrip(".")
-        media_type = "image/jpeg" if suffix in ("jpg", "jpeg") else f"image/{suffix}"
+        media_type = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "svg": "image/svg+xml"}.get(suffix, f"image/{suffix}")
         book.add_item(epub.EpubItem(file_name=path, media_type=media_type, content=content))
 
     chapters = []

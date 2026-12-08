@@ -73,8 +73,29 @@ Feature: Images in Markdown material
         | jpeg      | accepted |
         | gif       | accepted |
         | webp      | accepted |
-        | svg       | rejected |
+        | svg       | accepted |
         | bmp       | rejected |
+
+    Scenario Outline: An SVG is accepted only if it is a drawing
+      An SVG can run scripts. In an <img> they do not run, but an image opened in a tab of its own is a page of
+      the app, so an SVG that could run code or load other files is not kept.
+
+      When I add an SVG with <what> as "figures/mesh.svg" to "fem-notes.md", which it refers to
+      Then I am told the SVG cannot be shown safely, because <reason>
+
+      Examples:
+        | what                   | reason                         |
+        | a script               | it has a <script> element      |
+        | an event handler       | it has an event handler        |
+        | a javascript link      | runs code                      |
+        | embedded HTML          | it has a <foreignObject> element |
+        | a link to another file | it refers to another file      |
+        | entities               | its DOCTYPE declares entities  |
+        | no XML                 | it is not well-formed XML      |
+
+    Scenario: An SVG is served as an image that runs nothing
+      Given I have added the image "figures/mesh.svg" to "fem-notes.md", which it refers to
+      Then the image "figures/mesh.svg" of "fem-notes.md" comes as "image/svg+xml", with nothing allowed to run
 
     Scenario: An image larger than 10 MB is rejected
       When I add an image of 11 MB as "figures/mesh.png" to "fem-notes.md"

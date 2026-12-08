@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type 
 import type { StudyApi } from './api'
 import { slug } from './names'
 
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml']
 
 // an image added while editing, kept with the material once it's saved
 export type ImageDraft = { file: File; url: string }
@@ -38,8 +38,9 @@ export function useImageDrafts({ text, setText, textarea, setError }: Editing) {
 
   /** keeps the image and puts a reference to it, on a line of its own, where the cursor is */
   function insert(file: File, alt: string) {
-    if (!IMAGE_TYPES.includes(file.type)) {
-      setError(`${file.name} is not a PNG, JPEG, GIF or WebP image`)
+    // some systems give an SVG no type
+    if (!IMAGE_TYPES.includes(file.type) && !file.name.toLowerCase().endsWith('.svg')) {
+      setError(`${file.name} is not a PNG, JPEG, GIF, WebP or SVG image`)
       return
     }
     const path = imagePath(file, new Set(drafts.keys()))
@@ -56,7 +57,9 @@ export function useImageDrafts({ text, setText, textarea, setError }: Editing) {
   }
 
   function pasteOrDrop(files: FileList | undefined, event: ClipboardEvent | DragEvent) {
-    const found = [...(files ?? [])].filter((file) => file.type.startsWith('image/'))
+    const found = [...(files ?? [])].filter(
+      (file) => file.type.startsWith('image/') || file.name.toLowerCase().endsWith('.svg'),
+    )
     if (!found.length) return
     event.preventDefault()
     found.forEach((file) => insert(file, captionOf(file)))
