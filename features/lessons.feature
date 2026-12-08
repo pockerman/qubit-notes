@@ -203,7 +203,8 @@ Feature: Lessons from a document
         # 2 Shape functions
         Shape functions interpolate the solution inside each element.
         """
-      Then the topics of "numerical-methods" in "aeronautics" are, in order:
+      Then the lessons are made
+      And the topics of "numerical-methods" in "aeronautics" are, in order:
         | topic             |
         | 1-introduction    |
         | 1-introduction-2  |
