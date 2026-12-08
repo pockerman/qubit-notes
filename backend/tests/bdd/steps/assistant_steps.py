@@ -14,8 +14,9 @@ def _first_section(students, filename: str) -> dict:
 
 
 def _ask(students, context, question: str):
-    # what the material had been searched for before
-    context["searches_before"] = len(students.client.app.state.platform.searched_for)
+    # what the material had been searched for before, on the fake platform, which records it
+    # (assistant_routing.feature); the real platforms don't
+    context["searches_before"] = len(getattr(students.client.app.state.platform, "searched_for", []))
     response = students.client.post(
         "/api/assistant/requests", headers=students.headers(), json={**context["where"], "question": question}
     )
