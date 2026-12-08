@@ -88,10 +88,21 @@ Feature: Images in Markdown material
         | a script               | it has a <script> element      |
         | an event handler       | it has an event handler        |
         | a javascript link      | runs code                      |
-        | embedded HTML          | it has a <foreignObject> element |
+        | an iframe in a label   | it has a <iframe> element      |
+        | a picture from the web in a label | it refers to another file |
         | a link to another file | it refers to another file      |
         | entities               | its DOCTYPE declares entities  |
         | no XML                 | it is not well-formed XML      |
+
+    Scenario Outline: An SVG that is a drawing is accepted, as tools write them
+      When I add an SVG with <what> as "figures/mesh.svg" to "fem-notes.md", which it refers to
+      Then the image is accepted
+
+      Examples:
+        | what                 |
+        | HTML labels          |
+        | a link to a web page |
+        | a public DOCTYPE     |
 
     Scenario: An SVG is served as an image that runs nothing
       Given I have added the image "figures/mesh.svg" to "fem-notes.md", which it refers to

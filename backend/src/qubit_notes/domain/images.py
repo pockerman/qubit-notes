@@ -25,8 +25,36 @@ IMAGE_TYPES = {
 }
 
 SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
-# the elements of an SVG that run code or show other documents
-ACTIVE_ELEMENTS = {"script", "foreignobject", "iframe", "object", "embed", "handler", "listener"}
+# the elements, of an SVG or of the HTML in its <foreignObject>s, that run code, show other documents, play other
+# files or send what is typed; the HTML labels of diagrams, as diagrams.net draws them, are divs, spans, fonts...
+ACTIVE_ELEMENTS = {
+    "script",
+    "handler",
+    "listener",
+    "iframe",
+    "frame",
+    "frameset",
+    "object",
+    "embed",
+    "applet",
+    "portal",
+    "link",
+    "meta",
+    "base",
+    "form",
+    "input",
+    "button",
+    "textarea",
+    "select",
+    "audio",
+    "video",
+    "source",
+    "track",
+}
+# the attributes that load a file: they may only refer to the SVG itself or to an image inside it
+LOADING_ATTRIBUTES = {"href", "src", "srcset", "data", "poster", "background", "action", "formaction"}
+# links a reader may follow, which load nothing by themselves
+LINKS = ("http://", "https://", "mailto:", "#")
 
 # metadata of an image's document
 KIND = "kind"
@@ -95,7 +123,8 @@ def svg_problem(content: bytes) -> str | None:
     """why the SVG can't be shown safely, or None if it can. An SVG is XML that can run scripts: in an <img> they
     don't run, but opened on its own, e.g. from the app's page in a tab of its own, it is a document of the app's
     origin. So an SVG is a drawing only: no scripts, event handlers, javascript: links or embedded documents, no
-    references to other files, and no entities, which could expand without end."""
+    references to other files, and no entities, which could expand without end. HTML in a <foreignObject>, as the
+    labels of diagrams are, is checked the same way."""
     lowered = content.lower()
     # a public DOCTYPE, as matplotlib and Inkscape write, is harmless: the parser reads no external DTD
     if b"<!entity" in lowered or re.search(rb"<!doctype[^>\[]*\[", lowered):
@@ -120,9 +149,16 @@ def svg_problem(content: bytes) -> str | None:
                 return f"it has an event handler, {local}"
             if _active_text(value):
                 return f"its {local} imports other files or runs code"
-            if local == "href" and not (value.strip().startswith("#") or _compact(value).startswith("data:image/")):
-                return f"it refers to another file, {value.strip()}"
+            if local in LOADING_ATTRIBUTES and not _inside(value):
+                # a link of <a> is followed only if the reader clicks it, and loads nothing by itself
+                if not (name.lower() == "a" and local == "href" and _compact(value).startswith(LINKS)):
+                    return f"it refers to another file, {value.strip()}"
     return None
+
+
+def _inside(value: str) -> bool:
+    """whether a reference is to the SVG itself, #id, or to an image inside it, data:image/..."""
+    return value.strip().startswith("#") or _compact(value).startswith("data:image/")
 
 
 def _compact(text: str) -> str:

@@ -27,6 +27,24 @@ SVG = (
     b'<rect width="8" height="8" fill="#c85028"/></svg>'
 )
 
+# SVGs that are drawings, as tools write them, by what they have
+SAFE_SVGS = {
+    # a label of diagrams.net: HTML in a <foreignObject>, with a picture to show where that isn't supported
+    "HTML labels": (
+        b'<svg xmlns="http://www.w3.org/2000/svg"><switch><foreignObject width="100%" height="100%">'
+        b'<div xmlns="http://www.w3.org/1999/xhtml" style="display: flex"><div><b>Cache</b><br/>'
+        b'<font color="#c85028">miss</font></div></div></foreignObject>'
+        b'<image href="data:image/png;base64,iVBORw0KGgo="/></switch></svg>'
+    ),
+    "a link to a web page": (
+        b'<svg xmlns="http://www.w3.org/2000/svg"><a href="https://example.com"><rect width="8" height="8"/></a></svg>'
+    ),
+    "a public DOCTYPE": (
+        b'<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
+        b'<svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="8"/></svg>'
+    ),
+}
+
 # SVGs that are not only drawings, by what they have
 UNSAFE_SVGS = {
     "a script": b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
@@ -34,7 +52,14 @@ UNSAFE_SVGS = {
     "a javascript link": (
         b'<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect width="8" height="8"/></a></svg>'
     ),
-    "embedded HTML": b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div/></foreignObject></svg>',
+    "an iframe in a label": (
+        b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject>'
+        b'<iframe xmlns="http://www.w3.org/1999/xhtml" src="https://example.com"/></foreignObject></svg>'
+    ),
+    "a picture from the web in a label": (
+        b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject>'
+        b'<img xmlns="http://www.w3.org/1999/xhtml" src="https://example.com/x.png"/></foreignObject></svg>'
+    ),
     "a link to another file": b'<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/x.png"/></svg>',
     "entities": b'<!DOCTYPE svg [<!ENTITY a "aaaa">]><svg xmlns="http://www.w3.org/2000/svg">&a;</svg>',
     "no XML": b"<svg not xml",
