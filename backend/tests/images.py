@@ -21,6 +21,26 @@ def make_png(red: int = 200, green: int = 80, blue: int = 40, size: int = 4) -> 
 GIF = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 
 
+# an SVG that is only a drawing
+SVG = (
+    b'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">'
+    b'<rect width="8" height="8" fill="#c85028"/></svg>'
+)
+
+# SVGs that are not only drawings, by what they have
+UNSAFE_SVGS = {
+    "a script": b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    "an event handler": b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>',
+    "a javascript link": (
+        b'<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect width="8" height="8"/></a></svg>'
+    ),
+    "embedded HTML": b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div/></foreignObject></svg>',
+    "a link to another file": b'<svg xmlns="http://www.w3.org/2000/svg"><image href="https://example.com/x.png"/></svg>',
+    "entities": b'<!DOCTYPE svg [<!ENTITY a "aaaa">]><svg xmlns="http://www.w3.org/2000/svg">&a;</svg>',
+    "no XML": b"<svg not xml",
+}
+
+
 def make_image(extension: str) -> bytes:
     """an image of the type the extension names; for a type that isn't accepted, a file of that type"""
     return {
@@ -30,6 +50,6 @@ def make_image(extension: str) -> bytes:
         "jpeg": b"\xff\xd8\xff\xe0" + b"\x00" * 64,
         "gif": GIF,
         "webp": b"RIFF" + struct.pack("<I", 26) + b"WEBPVP8 " + b"\x00" * 18,
-        "svg": b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        "svg": SVG,
         "bmp": b"BM" + b"\x00" * 64,
     }[extension]

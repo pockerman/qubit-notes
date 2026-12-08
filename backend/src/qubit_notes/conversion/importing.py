@@ -196,7 +196,7 @@ def _epub_image(book, chapter: str, source: str | None, images: dict[str, bytes]
         return None
     href = posixpath.normpath(posixpath.join(posixpath.dirname(chapter), source.split("#")[0]))
     # the kinds of image a material may have
-    if posixpath.splitext(href)[1].lower() not in (".png", ".jpg", ".jpeg", ".gif", ".webp"):
+    if posixpath.splitext(href)[1].lower() not in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"):
         return None
     item = book.get_item_with_href(href)
     if item is None:

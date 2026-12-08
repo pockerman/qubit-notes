@@ -5,6 +5,7 @@ it by."""
 import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+from xml.etree import ElementTree
 
 from pydantic import BaseModel
 
@@ -20,7 +21,12 @@ IMAGE_TYPES = {
     ".jpeg": "image/jpeg",
     ".gif": "image/gif",
     ".webp": "image/webp",
+    ".svg": "image/svg+xml",
 }
+
+SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
+# the elements of an SVG that run code or show other documents
+ACTIVE_ELEMENTS = {"script", "foreignobject", "iframe", "object", "embed", "handler", "listener"}
 
 # metadata of an image's document
 KIND = "kind"
@@ -67,17 +73,67 @@ def _normal(path: str) -> str:
 def image_type(filename: str, content: bytes) -> str:
     """the image's content type, checked against what the bytes are"""
     content_type = IMAGE_TYPES.get(PurePosixPath(filename).suffix.lower())
+    if content_type is None:
+        raise InvalidRequest(f"{filename!r} is not an image: add PNG, JPEG, GIF, WebP or SVG images")
+    if content_type == "image/svg+xml":
+        problem = svg_problem(content)
+        if problem is not None:
+            raise InvalidRequest(f"{filename!r} is not an SVG image that can be shown safely: {problem}")
+        return content_type
     signatures = {
         "image/png": content.startswith(b"\x89PNG\r\n\x1a\n"),
         "image/jpeg": content.startswith(b"\xff\xd8\xff"),
         "image/gif": content[:6] in (b"GIF87a", b"GIF89a"),
         "image/webp": content[:4] == b"RIFF" and content[8:12] == b"WEBP",
     }
-    if content_type is None:
-        raise InvalidRequest(f"{filename!r} is not an image: add PNG, JPEG, GIF or WebP images")
     if not signatures[content_type]:
         raise InvalidRequest(f"{filename!r} is not a {content_type.removeprefix('image/').upper()} image")
     return content_type
+
+
+def svg_problem(content: bytes) -> str | None:
+    """why the SVG can't be shown safely, or None if it can. An SVG is XML that can run scripts: in an <img> they
+    don't run, but opened on its own, e.g. from the app's page in a tab of its own, it is a document of the app's
+    origin. So an SVG is a drawing only: no scripts, event handlers, javascript: links or embedded documents, no
+    references to other files, and no entities, which could expand without end."""
+    lowered = content.lower()
+    # a public DOCTYPE, as matplotlib and Inkscape write, is harmless: the parser reads no external DTD
+    if b"<!entity" in lowered or re.search(rb"<!doctype[^>\[]*\[", lowered):
+        return "its DOCTYPE declares entities"
+    try:
+        root = ElementTree.fromstring(content)
+    except ElementTree.ParseError:
+        return "it is not well-formed XML"
+    if root.tag != f"{SVG_NAMESPACE}svg":
+        return "it is not an <svg> element in the SVG namespace"
+    for element in root.iter():
+        if not isinstance(element.tag, str):
+            continue  # a comment or a processing instruction
+        name = element.tag.rsplit("}", 1)[-1]
+        if name.lower() in ACTIVE_ELEMENTS:
+            return f"it has a <{name}> element"
+        if name.lower() == "style" and _active_text(element.text or ""):
+            return "its style imports other files or runs code"
+        for attribute, value in element.attrib.items():
+            local = attribute.rsplit("}", 1)[-1].lower()
+            if local.startswith("on"):
+                return f"it has an event handler, {local}"
+            if _active_text(value):
+                return f"its {local} imports other files or runs code"
+            if local == "href" and not (value.strip().startswith("#") or _compact(value).startswith("data:image/")):
+                return f"it refers to another file, {value.strip()}"
+    return None
+
+
+def _compact(text: str) -> str:
+    """the text in lower case without the whitespace and control characters a browser ignores in a URL"""
+    return re.sub(r"[\s\x00-\x1f]", "", text).lower()
+
+
+def _active_text(text: str) -> bool:
+    """whether a value or a style runs code or loads another file"""
+    compact = _compact(text)
+    return "javascript:" in compact or "@import" in compact or "url(http" in compact or "url(//" in compact
 
 
 class Images:

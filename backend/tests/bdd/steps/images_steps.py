@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from pytest_bdd import given, parsers, then, when
 
 from qubit_notes.domain.images import MB
-from tests.images import make_image, make_png
+from tests.images import UNSAFE_SVGS, make_image, make_png
 
 
 def _images_path(material: dict) -> str:
@@ -46,8 +46,8 @@ def add_another_image(students, context, path, filename):
     _add(students, context, filename, PurePosixPath(path).name, make_png(10, 120, 220), path)
 
 
-@when(parsers.parse('I add the image "{path}" to "{filename}", which it refers to'))
-def add_referred_image(students, context, path, filename):
+def _refer_to(students, filename: str, path: str):
+    """makes the material refer to the image"""
     material = students.find_material(filename)
     text = f"# 1 Meshing\n![A mesh]({path})\n"
     changed = students.client.put(
@@ -56,8 +56,20 @@ def add_referred_image(students, context, path, filename):
         json={"text": text},
     )
     students.wait_until_ingested(changed)
+
+
+@when(parsers.parse('I add the image "{path}" to "{filename}", which it refers to'))
+@given(parsers.parse('I have added the image "{path}" to "{filename}", which it refers to'))
+def add_referred_image(students, context, path, filename):
+    _refer_to(students, filename, path)
     extension = PurePosixPath(path).suffix.removeprefix(".")
     _add(students, context, filename, PurePosixPath(path).name, make_image(extension), path)
+
+
+@when(parsers.parse('I add an SVG with {what} as "{path}" to "{filename}", which it refers to'))
+def add_unsafe_svg(students, context, what, path, filename):
+    _refer_to(students, filename, path)
+    _add(students, context, filename, PurePosixPath(path).name, UNSAFE_SVGS[what], path)
 
 
 @when(parsers.parse('I add an image of {size:d} MB as "{path}" to "{filename}"'))
@@ -125,6 +137,23 @@ def does_not_refer(context, filename, name):
 def image_outcome(context, outcome):
     response = context["response"]
     assert response.status_code == {"accepted": 200, "rejected": 422}[outcome], response.text
+
+
+@then(parsers.parse("I am told the SVG cannot be shown safely, because {reason}"))
+def svg_not_safe(context, reason):
+    response = context["response"]
+    assert response.status_code == 422, response.text
+    detail = response.json()["detail"]
+    assert "is not an SVG image that can be shown safely" in detail and reason in detail, detail
+
+
+@then(parsers.parse('the image "{path}" of "{filename}" comes as "{content_type}", with nothing allowed to run'))
+def served_inert(students, context, path, filename, content_type):
+    response = _image(students, context, path, filename)
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == content_type
+    assert response.headers["content-security-policy"] == "default-src 'none'"
+    assert response.headers["x-content-type-options"] == "nosniff"
 
 
 @then(parsers.parse("I am told the image is larger than {size:d} MB"))

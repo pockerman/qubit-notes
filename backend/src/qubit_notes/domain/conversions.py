@@ -139,7 +139,12 @@ class Conversions:
                 return
             converted = to_markdown(material.filename, material.content_type, original.content)
             for path, content in converted.images.items():
-                self._images.keep(row.course_id, row.document_id, path, content)
+                try:
+                    self._images.keep(row.course_id, row.document_id, path, content)
+                except InvalidRequest as e:
+                    # e.g. an SVG of the book that isn't safe to show: the material lists it as missing,
+                    # and the student can add another
+                    logger.warning(f"the conversion {job_id} left out an image: {e}")
             metadata = {key: value for key, value in material.metadata.items() if key != CONVERTING}
             job = self._platform.replace_document(
                 row.course_id,
