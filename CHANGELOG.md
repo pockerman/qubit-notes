@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/pockerman/qubit-notes/compare/v0.2.0...v0.2.1) (2026-12-08)
+
+
+### Documentation
+
+* **changelog:** one entry for each change of 0.2.0 ([#74](https://github.com/pockerman/qubit-notes/issues/74)) ([7382009](https://github.com/pockerman/qubit-notes/commit/7382009c8f8c7aabf98eab4c1d370877b2907bc8))
+
 ## [0.2.0](https://github.com/pockerman/qubit-notes/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 
