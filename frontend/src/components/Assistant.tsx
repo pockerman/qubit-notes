@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Attempt, Deck, OutOfDate, Quiz, Rating, Scope, Source, StudyApi, Turn } from '../api'
+import type { Attempt, Deck, Doing, OutOfDate, Progress, Quiz, Rating, Scope, Source, StudyApi, Turn } from '../api'
 import { href } from '../router'
 import { Markdown } from './Markdown'
 import { ProviderChoice } from './ProviderChoice'
@@ -262,18 +262,55 @@ function ReplyActions({ api, turn, onRated }: { api: StudyApi; turn: Turn; onRat
   )
 }
 
+// what the student is told the assistant is doing while they wait for its reply
+const DOING: Record<Doing, string> = {
+  thinking: 'Thinking',
+  searching: 'Searching your material',
+  writing: 'Writing',
+  summary: 'Writing a summary',
+  quiz: 'Writing a quiz',
+  flashcards: 'Making flashcards',
+}
+
+/** What the assistant is doing, with dots that move, so it is seen to be at work. */
+function Working({ doing }: { doing: Doing }) {
+  return (
+    <p role="status" className="note working">
+      {DOING[doing]}
+      <span className="dots" aria-hidden="true">
+        <span>.</span>
+        <span>.</span>
+        <span>.</span>
+      </span>
+    </p>
+  )
+}
+
+/** The reply being made: an answer's text so far, as it is written, and what the assistant is doing. */
+type Replying = { doing: Doing; text: string }
+
+function replied(replying: Replying, progress: Progress): Replying {
+  if (progress.type === 'status') return { ...replying, doing: progress.status }
+  if (progress.type === 'restart') return { ...replying, text: '' }
+  return { ...replying, text: replying.text + progress.text }
+}
+
 /** The assistant: the student asks in their own words, for answers, summaries and quizzes, and on a topic flashcards. */
 export function Assistant({ api, where, label, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[] | null>(null)
   const [question, setQuestion] = useState('')
   const [asking, setAsking] = useState<string | null>(null)
+  const [replying, setReplying] = useState<Replying>({ doing: 'thinking', text: '' })
   const [error, setError] = useState<string | null>(null)
-  // the conversation scrolls on its own: to its end when it opens and while the assistant is thinking, and to the
-  // question just answered once its reply comes, so a long reply is read from the start; else it stays put
+  // the conversation scrolls on its own: to its end when it opens; to the question being answered while its reply is
+  // written, its end followed until the question is at the top, so a long reply is read from the start, unless the
+  // student scrolls themselves; and to the question just answered once its reply comes; else it stays put
   const list = useRef<HTMLOListElement>(null)
   const answered = useRef<HTMLLIElement>(null)
+  const pending = useRef<HTMLLIElement>(null)
   const showAnswered = useRef(false)
   const showEnd = useRef(false)
+  const following = useRef(true)
   // the conversation is on the material or the topic, whichever section is being read
   const about: Scope = where.document_id
     ? { course_id: where.course_id, document_id: where.document_id }
@@ -295,12 +332,18 @@ export function Assistant({ api, where, label, onClose }: Props) {
     if (!box) return
     if (showAnswered.current && answered.current) {
       showAnswered.current = false
-      box.scrollTop += answered.current.getBoundingClientRect().top - box.getBoundingClientRect().top
-    } else if (asking || showEnd.current) {
+      if (following.current) {
+        box.scrollTop += answered.current.getBoundingClientRect().top - box.getBoundingClientRect().top
+      }
+    } else if (asking && pending.current) {
+      if (following.current) {
+        box.scrollTop += pending.current.getBoundingClientRect().top - box.getBoundingClientRect().top
+      }
+    } else if (showEnd.current) {
       showEnd.current = false
       box.scrollTop = box.scrollHeight
     }
-  }, [turns, asking])
+  }, [turns, asking, replying])
 
   async function ask(event: FormEvent) {
     event.preventDefault()
@@ -308,9 +351,11 @@ export function Assistant({ api, where, label, onClose }: Props) {
     if (!text) return
     setError(null)
     setAsking(text)
+    setReplying({ doing: 'thinking', text: '' })
+    following.current = true
     setQuestion('')
     try {
-      const turn = await api.ask(where, text)
+      const turn = await api.askStreamed(where, text, (progress) => setReplying((r) => replied(r, progress)))
       showAnswered.current = true
       setTurns((earlier) => [...(earlier ?? []), turn])
     } catch (e) {
@@ -344,7 +389,14 @@ export function Assistant({ api, where, label, onClose }: Props) {
         <ProviderChoice api={api} />
       </header>
 
-      <ol className="turns" aria-label="Conversation" ref={list}>
+      <ol
+        className="turns"
+        aria-label="Conversation"
+        ref={list}
+        // the student scrolling themselves while a reply is written: it is left where they put it
+        onWheel={() => (following.current = false)}
+        onTouchMove={() => (following.current = false)}
+      >
         {turns?.length === 0 && !asking && (
           <li className="note">
             {where.document_id
@@ -368,11 +420,14 @@ export function Assistant({ api, where, label, onClose }: Props) {
           </li>
         ))}
         {asking && (
-          <li className="turn">
+          <li className="turn" ref={pending} aria-busy="true">
             <p className="asked">{asking}</p>
-            <p role="status" className="note">
-              Thinking…
-            </p>
+            {replying.text && (
+              <section aria-label="Answer so far">
+                <Markdown text={replying.text} />
+              </section>
+            )}
+            <Working doing={replying.doing} />
           </li>
         )}
       </ol>

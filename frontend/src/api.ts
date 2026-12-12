@@ -423,6 +423,17 @@ export type Usage = Spent & {
 
 export type StudentUsage = Spent & { student: string }
 
+/** What the assistant is doing as it replies: thinking what the request is, searching the material, writing an
+ * answer, or writing a summary, a quiz or flashcards. */
+export type Doing = 'thinking' | 'searching' | 'writing' | 'summary' | 'quiz' | 'flashcards'
+
+/** What the student is told as the assistant replies: what it is doing; a piece of an answer's text as it is
+ * written; or that the answer is being written again, its text so far no longer the answer. */
+export type Progress = { type: 'status'; status: Doing } | { type: 'text'; text: string } | { type: 'restart' }
+
+/** An event of a reply as it is made: progress, then the turn, or what went wrong. */
+type ReplyEvent = Progress | { type: 'turn'; turn: Turn } | { type: 'error'; detail: string }
+
 /** What the student asked the assistant, and its reply: an answer citing sections, a summary, a quiz or flashcards. */
 export type Turn = {
   id: string
@@ -815,6 +826,41 @@ export class StudyApi {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...where, question }),
     })
+  }
+
+  /** Asks the assistant as `ask` does, telling `onProgress` what it is doing and an answer's text as it is
+   * written, piece by piece, until the reply is done (features/ask.feature). */
+  async askStreamed(where: Scope, question: string, onProgress: (progress: Progress) => void): Promise<Turn> {
+    const response = await this.fetch('/assistant/requests/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ ...where, question }),
+    })
+    if (!response.body) throw new ApiError(502, 'The assistant sent no reply')
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffered = ''
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) throw new ApiError(502, 'The reply stopped before it was done; try again')
+      buffered += value
+      // events are separated by a blank line, each one line "data: {json}"
+      const events = buffered.split('\n\n')
+      buffered = events.pop() ?? ''
+      for (const event of events) {
+        const data = event.split('\n').find((line) => line.startsWith('data: '))
+        if (!data) continue
+        const parsed = JSON.parse(data.slice('data: '.length)) as ReplyEvent
+        if (parsed.type === 'turn') {
+          void reader.cancel()
+          return parsed.turn
+        }
+        if (parsed.type === 'error') {
+          void reader.cancel()
+          throw new ApiError(502, parsed.detail)
+        }
+        onProgress(parsed)
+      }
+    }
   }
 
   /** The conversation with the assistant on the material or the topic of `where`. */

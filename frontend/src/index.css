@@ -805,6 +805,37 @@ main:has(.reader) {
   white-space: pre-wrap;
 }
 
+/* what the assistant is doing while the student waits, its dots rising in turn */
+.turn .working {
+  margin: 0.2rem 0 0;
+}
+
+.working .dots span {
+  display: inline-block;
+  animation: working-dot 1.2s infinite ease-in-out;
+}
+
+.working .dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.working .dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes working-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-0.25em);
+    opacity: 1;
+  }
+}
+
 .turn .not-covered {
   color: var(--muted);
 }
@@ -1952,6 +1983,10 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .progress-fill {
     transition: none;
+  }
+
+  .working .dots span {
+    animation: none;
   }
 }
 

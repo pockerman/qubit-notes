@@ -30,6 +30,7 @@ from qubit_notes.platform.port import (
     IngestStatus,
     MemberRole,
     Message,
+    OnText,
     PlatformError,
     PlatformHealth,
     Researched,
@@ -356,7 +357,9 @@ class GogiPlatform:
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion:
+        # gogi answers whole, so the text is given whole
         response = self._gogi.llm_clients.run(
             LLMRunRequest(
                 config=LLMRunRequestConfig(
@@ -376,6 +379,8 @@ class GogiPlatform:
                 ),
             )
         )
+        if on_text is not None and response.content:
+            on_text(response.content)
         usage = response.token_usage
         return Completion(
             text=response.content,

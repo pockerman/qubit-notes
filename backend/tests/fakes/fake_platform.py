@@ -12,6 +12,7 @@ from qubit_notes.platform.port import (
     IngestStatus,
     MemberRole,
     Message,
+    OnText,
     PlatformHealth,
     Researched,
     Section,
@@ -294,11 +295,12 @@ class FakePlatform:
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion:
         # the provider and model that answered: the one the student chose, else the app's
         answering = chosen_ai.get() or self.ai_model
         self.answered_with.append(answering)
-        completion = self.ai.complete(system, prompt, json_schema=json_schema, history=history)
+        completion = self.ai.complete(system, prompt, json_schema=json_schema, history=history, on_text=on_text)
         if answering is None:
             return completion
         return completion.model_copy(update={"provider": answering[0], "model": answering[1]})

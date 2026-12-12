@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from contextvars import ContextVar
 from enum import StrEnum
 from typing import Any, Literal, Protocol
@@ -19,6 +20,9 @@ class PlatformHealth(BaseModel):
     def serving(self) -> bool:
         return self.reachable and self.authenticated and all(status == "SERVING" for status in self.services.values())
 
+
+# what is given the AI's text as it writes it, a piece at a time, so it can be shown before the AI has finished
+OnText = Callable[[str], None]
 
 # the provider and model a student chose to answer them, for the request being answered, rather than the app's
 # (features/ai_model.feature); None: the app's
@@ -263,13 +267,15 @@ class StudyPlatform(Protocol):
     ) -> list[Chunk]: ...
 
     # the AI: an answer to the prompt, following the system prompt; with a JSON schema, a JSON object matching it.
-    # The history is the conversation so far, oldest first, given to the AI before the prompt
+    # The history is the conversation so far, oldest first, given to the AI before the prompt. With on_text, the
+    # text is also given to it as the AI writes it, piece by piece, where the platform can stream it; else whole
     def complete(
         self,
         system: str,
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion: ...
 
     # text read aloud by one of OpenAI's speech models, following the instructions on how to speak it, if any

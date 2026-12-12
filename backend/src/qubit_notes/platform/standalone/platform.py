@@ -20,6 +20,7 @@ from qubit_notes.platform.port import (
     IngestStatus,
     MemberRole,
     Message,
+    OnText,
     PlatformError,
     PlatformHealth,
     Researched,
@@ -636,8 +637,9 @@ class StandalonePlatform:
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion:
-        return self.ai.complete(system, prompt, json_schema=json_schema, history=history)
+        return self.ai.complete(system, prompt, json_schema=json_schema, history=history, on_text=on_text)
 
     def can_speak(self) -> bool:
         return self.ai.has_key("openai")

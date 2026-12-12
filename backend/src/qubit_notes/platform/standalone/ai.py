@@ -6,6 +6,7 @@ from typing import Any, Protocol
 from qubit_notes.platform.port import (
     Completion,
     Message,
+    OnText,
     PlatformError,
     Researched,
     Speech,
@@ -35,6 +36,7 @@ class AI(Protocol):
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion: ...
 
     def missing(self) -> str | None:
@@ -71,8 +73,8 @@ class AI(Protocol):
 
 
 class ProviderAI:
-    """Anthropic's or OpenAI's models. A JSON answer is asked of Anthropic's as the input of a tool it must call,
-    which follows the schema, and of OpenAI's as its response format."""
+    """Anthropic's or OpenAI's models. A JSON answer is asked of Anthropic's with structured outputs, and of OpenAI's
+    as its response format. Given on_text, the answer is streamed, and given to it as it comes."""
 
     def __init__(self, settings: Settings):
         self._settings = settings
@@ -107,6 +109,7 @@ class ProviderAI:
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion:
         # the model the student chose, else the app's
         provider, model = chosen_ai.get() or (self._provider, self._model)
@@ -116,8 +119,8 @@ class ProviderAI:
         messages = [{"role": m.role, "content": m.content} for m in history or []]
         messages.append({"role": "user", "content": prompt})
         if provider == "anthropic":
-            return self._anthropic(model, key, system, messages, json_schema)
-        return self._openai(model, key, system, messages, json_schema)
+            return self._anthropic(model, key, system, messages, json_schema, on_text)
+        return self._openai(model, key, system, messages, json_schema, on_text)
 
     def speak(self, text: str, instructions: str, model: str) -> Speech:
         import openai
@@ -160,7 +163,13 @@ class ProviderAI:
         )
 
     def _anthropic(
-        self, model: str, key: str, system: str, messages: list[dict], json_schema: dict | None
+        self,
+        model: str,
+        key: str,
+        system: str,
+        messages: list[dict],
+        json_schema: dict | None,
+        on_text: OnText | None = None,
     ) -> Completion:
         import anthropic
 
@@ -178,7 +187,14 @@ class ProviderAI:
                 "format": {"type": "json_schema", "schema": anthropic.transform_schema(json_schema)}
             }
         try:
-            response = anthropic.Anthropic(api_key=key).messages.create(**arguments)
+            client = anthropic.Anthropic(api_key=key)
+            if on_text is None:
+                response = client.messages.create(**arguments)
+            else:
+                with client.messages.stream(**arguments) as stream:
+                    for text in stream.text_stream:
+                        on_text(text)
+                    response = stream.get_final_message()
         except anthropic.APIError as e:
             raise PlatformError("AI_FAILED", f"Anthropic refused: {e}") from e
         text = "".join(block.text for block in response.content if block.type == "text")
@@ -198,7 +214,15 @@ class ProviderAI:
             output_tokens=response.usage.output_tokens,
         )
 
-    def _openai(self, model: str, key: str, system: str, messages: list[dict], json_schema: dict | None) -> Completion:
+    def _openai(
+        self,
+        model: str,
+        key: str,
+        system: str,
+        messages: list[dict],
+        json_schema: dict | None,
+        on_text: OnText | None = None,
+    ) -> Completion:
         import openai
 
         arguments: dict[str, Any] = {
@@ -211,6 +235,8 @@ class ProviderAI:
                 "type": "json_schema",
                 "json_schema": {"name": "answer", "schema": json_schema},
             }
+        if on_text is not None:
+            return self._openai_streamed(model, key, arguments, on_text)
         try:
             response = openai.OpenAI(api_key=key).chat.completions.create(**arguments)
         except openai.OpenAIError as e:
@@ -221,6 +247,32 @@ class ProviderAI:
             model=model,
             input_tokens=response.usage.prompt_tokens if response.usage else 0,
             output_tokens=response.usage.completion_tokens if response.usage else 0,
+        )
+
+    def _openai_streamed(self, model: str, key: str, arguments: dict[str, Any], on_text: OnText) -> Completion:
+        """OpenAI's answer, streamed, given to on_text as it comes; the tokens it took come with its last chunk"""
+        import openai
+
+        parts: list[str] = []
+        usage = None
+        try:
+            chunks = openai.OpenAI(api_key=key).chat.completions.create(
+                **arguments, stream=True, stream_options={"include_usage": True}
+            )
+            for chunk in chunks:
+                usage = chunk.usage or usage
+                text = chunk.choices[0].delta.content if chunk.choices else None
+                if text:
+                    parts.append(text)
+                    on_text(text)
+        except openai.OpenAIError as e:
+            raise PlatformError("AI_FAILED", f"OpenAI refused: {e}") from e
+        return Completion(
+            text="".join(parts),
+            provider="openai",
+            model=model,
+            input_tokens=usage.prompt_tokens if usage else 0,
+            output_tokens=usage.completion_tokens if usage else 0,
         )
 
     # writing, searching the web (features/writing_assistant.feature)

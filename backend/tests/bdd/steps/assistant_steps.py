@@ -1,5 +1,6 @@
 """Steps of ask.feature: asking the assistant while reading a material."""
 
+import json
 import re
 
 from pytest_bdd import given, parsers, then, when
@@ -275,3 +276,53 @@ def flashcards_elsewhere(context):
 @then("it doesn't say it writes flashcards")
 def no_flashcards_offered(context):
     assert "flashcards" not in context["turn"]["answer"], context["turn"]["answer"]
+
+
+# the reply as it is made
+
+
+# what the student is told the assistant is doing, by what it is called
+DOING = {
+    "thinking": "thinking",
+    "searching my material": "searching",
+    "writing": "writing",
+    "writing a summary": "summary",
+}
+
+
+@when(parsers.parse('I ask the assistant "{question}" and watch it reply'))
+def ask_and_watch(students, context, question):
+    response = students.client.post(
+        "/api/assistant/requests/stream", headers=students.headers(), json={**context["where"], "question": question}
+    )
+    context["response"] = response
+    if response.status_code != 200:
+        return
+    assert response.headers["content-type"].startswith("text/event-stream"), response.headers
+    events = [json.loads(line.removeprefix("data: ")) for line in response.text.splitlines() if line]
+    context["events"] = events
+    assert events[-1]["type"] == "turn", events
+    context["turn"] = events[-1]["turn"]
+
+
+@then(parsers.parse("I am told the assistant is {doing}"))
+def told_what_it_does(context, doing):
+    expected = [DOING[what] for what in re.split(r", then ", doing)]
+    told = [event["status"] for event in context["events"] if event["type"] == "status"]
+    assert told == expected, context["events"]
+
+
+@then("the answer comes in pieces, which together are the answer")
+def answer_in_pieces(context):
+    pieces = [event["text"] for event in context["events"] if event["type"] == "text"]
+    assert len(pieces) > 1, context["events"]
+    assert "".join(pieces).strip() == context["turn"]["answer"], (pieces, context["turn"])
+    # the text comes before the turn, which is last
+    assert context["events"][-1]["type"] == "turn"
+
+
+@then("I am told to ask the assistant something")
+def told_to_ask(context):
+    response = context["response"]
+    assert response.status_code == 422, response.text
+    assert "ask the assistant something" in response.json()["detail"]

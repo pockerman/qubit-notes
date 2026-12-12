@@ -11,6 +11,7 @@ anything else is declined.
 import json
 import re
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import Literal
 
@@ -32,7 +33,7 @@ from qubit_notes.domain.summaries import Summaries, Summary
 from qubit_notes.domain.tracing import RATING, RATING_SCORES, Passage, Trace
 from qubit_notes.domain.usage import AIUsage
 from qubit_notes.domain.written import now
-from qubit_notes.platform.port import Chunk, Message, StudyPlatform
+from qubit_notes.platform.port import Chunk, Message, OnText, StudyPlatform
 
 # the passages of the material the AI is given to answer from
 PASSAGES = 6
@@ -74,6 +75,18 @@ ELSEWHERE = {
 # the references of passages, e.g. (P1) or [P1, P3], which the answer mustn't show: its sources are shown below it
 PASSAGE_REFERENCES = re.compile(r"\s*[(\[]P\d+(?:\s*[,;]\s*P\d+)*[)\]]")
 
+# the start of a reference of passages not yet written whole, e.g. "(P1, P", or space that may come before one: held
+# back from the answer as it is written until it is seen to be one, or not
+UNFINISHED_REFERENCE = re.compile(r"\s*(?:[(\[](?:P\d*(?:\s*[,;]\s*(?:P\d*)?)*)?)?$")
+# where the answer starts in the question agent's JSON
+ANSWER_STARTS = re.compile(r'"answer"\s*:\s*"')
+
+# what the student is told as the assistant replies (features/ask.feature): what it is doing,
+# {"type": "status", "status": "thinking" | "searching" | "writing" | "summary" | "quiz" | "flashcards"}; an answer's
+# text as it is written, a piece at a time, {"type": "text", "text": ...}; and {"type": "restart"} when the answer
+# is written again, its text so far no longer the answer
+Progress = Callable[[dict], None]
+
 # what the assistant writes, by the task that writes it
 WRITES = {"summary": "summaries", "quiz": "quizzes", "flashcards": "flashcards"}
 
@@ -86,6 +99,53 @@ def _declined(tasks: dict[str, str]) -> str:
 
 def _and(words: list[str]) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def _answer_so_far(written: str) -> str | None:
+    """the answer, as far as the question agent's JSON has been written; None before it starts"""
+    start = ANSWER_STARTS.search(written)
+    if start is None:
+        return None
+    i = end = start.end()
+    # to the quote that ends it, or to what has been written, short of an escape not written whole
+    while end < len(written) and written[end] != '"':
+        if written[end] != "\\":
+            end += 1
+            continue
+        whole = 6 if written[end + 1 : end + 2] == "u" else 2
+        if end + whole > len(written):
+            break
+        end += whole
+    try:
+        answer = json.loads(f'"{written[i:end]}"')
+    except ValueError:
+        return None
+    # the first half of a character written as two escapes, the second to come
+    return answer[:-1] if answer and "\ud800" <= answer[-1] <= "\udbff" else answer
+
+
+class _Streamed:
+    """The question agent's answer, given on as it is written, without the references of passages, which the answer
+    is shown without: each piece is what the answer has gained since the last."""
+
+    def __init__(self, on_text: OnText):
+        self._on_text = on_text
+        self._written = ""
+        self._shown = ""
+
+    def __call__(self, piece: str) -> None:
+        self._written += piece
+        answer = _answer_so_far(self._written)
+        if answer is None:
+            return
+        shown = UNFINISHED_REFERENCE.sub("", PASSAGE_REFERENCES.sub("", answer)).lstrip()
+        if len(shown) > len(self._shown) and shown.startswith(self._shown):
+            self._on_text(shown[len(self._shown) :])
+            self._shown = shown
+
+
+def _ignored(_: dict) -> None:
+    pass
 
 
 class Answered(BaseModel):
@@ -174,17 +234,20 @@ class Assistant:
         self._quizzes = quizzes
         self._flashcards = flashcards
 
-    def ask(self, student: str, where: Scope, question: str) -> Turn:
-        """answers the student's request, made while reading ``where``: a section of a material, or a topic"""
+    def ask(self, student: str, where: Scope, question: str, progress: Progress | None = None) -> Turn:
+        """answers the student's request, made while reading ``where``: a section of a material, or a topic;
+        ``progress`` is told what the assistant is doing, and given an answer as it is written"""
+        progress = progress or _ignored
         question = question.strip()
         if not question:
             raise InvalidRequest("ask the assistant something")
         course = self._courses.get_by_id(student, where.course_id)
         reading = self._describe(student, where)
         conversation_id = self._conversation_id(student, where, create=True)
+        progress({"type": "status", "status": "thinking"})
         # the request, and a summary, a quiz or flashcards written for it: one trace, of the conversation
         with self._ai.traced(student, "assistant", session_id=conversation_id) as trace:
-            turn, trace_id = self._reply(student, where, course.id, conversation_id, reading, question, trace)
+            turn, trace_id = self._reply(student, where, course.id, conversation_id, reading, question, trace, progress)
 
         self._platform.add_to_conversation(
             conversation_id,
@@ -219,16 +282,19 @@ class Assistant:
         reading: str,
         question: str,
         trace: Trace,
+        progress: Progress,
     ) -> tuple[Turn, str]:
         history = self._platform.conversation_context(conversation_id)
         tasks, elsewhere = self._tasks(student, where)
         route = self._router.route(student, "assistant", tasks, "question", reading, history, question, elsewhere)
+        if route.task in WRITES and route.task not in elsewhere:
+            progress({"type": "status", "status": route.task})
 
         turn = {"id": uuid.uuid4().hex, "question": question, "created_at": now(), "prompt": route.prompt}
         if route.task in elsewhere:
             turn |= {"kind": "declined", "answer": ELSEWHERE[route.task]}
         elif route.task == "question":
-            turn |= self._answer(student, where, course_id, reading, history, question, route, trace)
+            turn |= self._answer(student, where, course_id, reading, history, question, route, trace, progress)
         elif route.task == "summary":
             summary = self._summaries.get(student, self._scope(student, where, route.of), route.new)
             turn |= {"kind": "summary", "answer": summary.content, "sources": summary.sources, "summary": summary}
@@ -265,8 +331,10 @@ class Assistant:
         question: str,
         route: Route,
         trace: Trace,
+        progress: Progress,
     ) -> dict:
         """the question agent's answer, from the passages a search finds for the question as it stands alone"""
+        progress({"type": "status", "status": "searching"})
         passages = self._passages(course_id, route.query, self._paper(where))
         trace.search(
             route.query,
@@ -281,7 +349,8 @@ class Assistant:
             course_id,
         )
         system = prompts.load("question-agent")
-        answered = self._answered(student, system, history, reading, passages, question, route.query)
+        progress({"type": "status", "status": "writing"})
+        answered = self._answered(student, system, history, reading, passages, question, route.query, progress)
         cited = [passages[ref][0] for ref in dict.fromkeys(answered.cited) if ref in passages]
         covered = answered.covered and bool(cited)
         answer = PASSAGE_REFERENCES.sub("", answered.answer).strip() or "Your material does not cover this."
@@ -381,6 +450,7 @@ class Assistant:
         passages: dict[str, tuple[Source, str]],
         question: str,
         query: str,
+        progress: Progress = _ignored,
     ) -> Answered:
         material = "\n\n".join(
             f"[{reference}] {source.filename} › {source.title}\n{text}"
@@ -392,7 +462,9 @@ class Assistant:
             f"Their request, standing alone: {query}\n\n"
             f"The student says:\n{question}"
         )
-        for _ in range(2):
+        for attempt in range(2):
+            if attempt:
+                progress({"type": "restart"})
             reply = self._ai.complete(
                 student,
                 "assistant",
@@ -401,6 +473,7 @@ class Assistant:
                 json_schema=Answered.model_json_schema(),
                 history=history,
                 usable=lambda text: Answered.model_validate(json.loads(text)),
+                on_text=_Streamed(lambda text: progress({"type": "text", "text": text})),
             )
             try:
                 return Answered.model_validate(json.loads(reply))

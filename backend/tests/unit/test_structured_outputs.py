@@ -96,3 +96,64 @@ def test_an_answer_that_isnt_whole_json_is_a_failure(monkeypatch, response, said
     _anthropic(monkeypatch, response)
     with pytest.raises(PlatformError, match=said):
         _ai().complete("System", "Write a quiz", json_schema=WrittenQuiz.model_json_schema())
+
+
+# streaming (features/ask.feature: the reply is shown as it is made)
+
+
+def test_with_on_text_the_answer_is_streamed_as_it_comes(monkeypatch):
+    asked: list[dict] = []
+    pieces = ['{"answer": "Sm', 'all elements"}']
+
+    class Stream:
+        text_stream = iter(pieces)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def get_final_message(self):
+            return _response("".join(pieces))
+
+    class Client:
+        def __init__(self, api_key):
+            self.messages = self
+
+        def stream(self, **arguments):
+            asked.append(arguments)
+            return Stream()
+
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    given: list[str] = []
+    completion = _ai().complete("System", "Answer", json_schema=Answered.model_json_schema(), on_text=given.append)
+    assert given == pieces
+    assert completion.text == "".join(pieces) and completion.output_tokens == 20
+    assert asked[0]["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_openai_streams_its_answer_and_tells_its_tokens_last(monkeypatch):
+    import openai
+
+    def chunk(text, usage=None):
+        choices = [Shape(delta=Shape(content=text))] if text is not None else []
+        return Shape(choices=choices, usage=usage)
+
+    asked: list[dict] = []
+
+    class Client:
+        def __init__(self, api_key):
+            self.chat = Shape(completions=self)
+
+        def create(self, **arguments):
+            asked.append(arguments)
+            return iter([chunk("Hel"), chunk("lo"), chunk(None, Shape(prompt_tokens=3, completion_tokens=4))])
+
+    monkeypatch.setattr(openai, "OpenAI", Client)
+    ai = ProviderAI(Settings(llm_provider="openai", openai_api_key="o-key"))
+    given: list[str] = []
+    completion = ai.complete("System", "Say hello", on_text=given.append)
+    assert given == ["Hel", "lo"]
+    assert (completion.text, completion.input_tokens, completion.output_tokens) == ("Hello", 3, 4)
+    assert asked[0]["stream"] is True and asked[0]["stream_options"] == {"include_usage": True}

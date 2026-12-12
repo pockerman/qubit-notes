@@ -23,7 +23,7 @@ from qubit_notes import storage
 from qubit_notes.domain.errors import NotAllowed
 from qubit_notes.domain.tracing import Step, Traces
 from qubit_notes.domain.written import now
-from qubit_notes.platform.port import Completion, Message, Researched, Speech, StudyPlatform, Transcript
+from qubit_notes.platform.port import Completion, Message, OnText, Researched, Speech, StudyPlatform, Transcript
 
 DAYS = 30
 
@@ -99,14 +99,19 @@ class AIUsage:
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
         usable: Callable[[str], object] | None = None,
+        on_text: OnText | None = None,
     ) -> str:
         """what the AI answers, recorded as used by the student for the purpose; ``usable`` tells whether the app can
-        use it, returning something or raising ValueError, so its trace says"""
+        use it, returning something or raising ValueError, so its trace says; ``on_text`` is given the answer as the
+        AI writes it"""
         with self.traced(student, purpose):
             step = _step("generation", purpose, system, {"prompt": prompt, "history": len(history or [])})
             with self.traces.step(step):
                 completion = _called(
-                    step, lambda: self._platform.complete(system, prompt, json_schema=json_schema, history=history)
+                    step,
+                    lambda: self._platform.complete(
+                        system, prompt, json_schema=json_schema, history=history, on_text=on_text
+                    ),
                 )
                 step.output = completion.text
                 if usable is not None:
