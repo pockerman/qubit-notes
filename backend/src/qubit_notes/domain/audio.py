@@ -167,6 +167,11 @@ class Audios:
         self._executor = executor or ThreadPoolExecutor(max_workers=2, thread_name_prefix="audio")
         self._interrupted()
 
+    def stop(self) -> None:
+        """waits for the audio being made, which writes to the database, before the app closes it; audio not yet
+        started is given up, and the student told when the app starts again, as when the app stops for any reason"""
+        self._executor.shutdown(wait=True, cancel_futures=True)
+
     # what the student sees and does
 
     def speech_models(self) -> SpeechModels:

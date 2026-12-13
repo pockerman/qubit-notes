@@ -85,6 +85,8 @@ async def _lifespan(app: FastAPI):
     # starts again
     app.state.conversions.stop()
     app.state.lessons.stop()
+    # audio being made writes to the database: it is waited for before the database is closed
+    app.state.audios.stop()
     # the traces still to be sent are sent
     app.state.traces.stop()
     if stop := getattr(app.state.platform, "stop", None):
