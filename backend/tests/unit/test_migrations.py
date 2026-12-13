@@ -94,6 +94,7 @@ def test_a_database_made_before_migrations_keeps_its_data(database_url):
         "ai_trace",
         "subject_repositories",
         "finished_materials",
+        "subject_logos",
     )
     # and the columns added to them since
     added = {

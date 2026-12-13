@@ -123,7 +123,7 @@ Feature: Subjects and topics in the browser
       Then I see the subjects "Fluid Dynamics, Heat Transfer, Numerical methods"
       When I open the subject "Heat Transfer"
       Then I see the subject "Heat Transfer" with no topics yet
-      And the subject offers "Rename", "Download as zip", "Repository", "Add topic", "Make lessons from a document", "Tools" and "Delete"
+      And the subject offers "Rename", "Download as zip", "Repository", "Add topic", "Make lessons from a document", "Tools", "Add logo" and "Delete"
 
     Scenario: Close "New subject" and "New topic" with their ✕
       When I open the course "Aeronautics"

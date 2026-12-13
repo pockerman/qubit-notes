@@ -935,6 +935,25 @@ label.inline input {
   gap: 1rem;
 }
 
+/* a subject's logo: small beside it in its course, larger beside its name on its own page; a logo of any shape
+   fits its square without being cut or stretched */
+.subject-logo {
+  object-fit: contain;
+  flex: none;
+  align-self: center;
+  border-radius: 6px;
+}
+
+.subject-logo.small {
+  width: 2rem;
+  height: 2rem;
+}
+
+.subject-logo.large {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
 /* under the material's title: "← Previous" and "Next →", as buttons */
 .reading-order {
   display: flex;

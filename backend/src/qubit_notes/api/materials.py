@@ -1,7 +1,7 @@
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, UploadFile
+from fastapi import APIRouter, Depends, Form, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -143,6 +143,32 @@ async def rename_topic(
 ) -> Topic:
     """gives the topic another name; its id, in links and references, stays"""
     return await run_in_threadpool(service.rename, student, course, subject, topic, body.name)
+
+
+@router.put("/courses/{course}/subjects/{subject}/logo", response_model=Subject)
+async def set_logo(course: str, subject: str, file: UploadFile, student: Student, service: TopicsDep) -> Subject:
+    """gives the subject the image as its logo, in place of the one it had (features/subject_logos.feature)"""
+    content = await file.read()
+    return await run_in_threadpool(service.set_logo, student, course, subject, file.filename or "", content)
+
+
+@router.get("/courses/{course}/subjects/{subject}/logo")
+async def logo(course: str, subject: str, student: Student, service: TopicsDep) -> Response:
+    """the subject's logo, served as the image it was checked to be, and nothing else"""
+    found = await run_in_threadpool(service.logo, student, course, subject)
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'",
+        # its version is in the subject, which is asked for again to see a new one
+        "Cache-Control": "private, max-age=300",
+    }
+    return Response(content=found.content, media_type=found.content_type, headers=headers)
+
+
+@router.delete("/courses/{course}/subjects/{subject}/logo", response_model=Subject)
+async def remove_logo(course: str, subject: str, student: Student, service: TopicsDep) -> Subject:
+    """takes the subject's logo away"""
+    return await run_in_threadpool(service.remove_logo, student, course, subject)
 
 
 @router.put("/courses/{course}/subjects/{subject}/name", response_model=list[Topic])

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Course, Material, Original, StudyApi, Subject, SubjectProgress, Topic } from '../api'
 import { ComprehensionPanel } from '../components/ComprehensionPanel'
 import { LessonsForm } from '../components/LessonsForm'
@@ -11,6 +11,8 @@ import { ToolChoice } from '../components/ToolChoice'
 import { href, navigate } from '../router'
 import { topicStatus } from '../status'
 import { Icon } from '../components/Icon'
+import { SubjectLogo } from '../components/SubjectLogo'
+import { IMAGE_ACCEPT } from '../images'
 
 // what `renaming` is when it's the subject being renamed: no topic id has a space
 const SUBJECT = 'the subject'
@@ -22,6 +24,8 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
   const [materials, setMaterials] = useState<Material[]>([])
   // how much of the subject's material the student has finished
   const [progress, setProgress] = useState<SubjectProgress | null>(null)
+  // where the owners choose an image for the subject's logo
+  const logoPicker = useRef<HTMLInputElement>(null)
   const [topics, setTopics] = useState<Topic[]>([])
   const [subjects, setSubjects] = useState<Subject[] | null>(null)
   // the documents its lessons were made from
@@ -158,6 +162,28 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
     }
   }
 
+  async function setLogo(file: File | undefined) {
+    if (!course || !file) return
+    setError(null)
+    try {
+      const changed = await api.setSubjectLogo(course.name, subject, file)
+      setSubjects((all) => all?.map((s) => (s.subject === subject ? changed : s)) ?? all)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function removeLogo() {
+    if (!course) return
+    setError(null)
+    try {
+      const changed = await api.removeSubjectLogo(course.name, subject)
+      setSubjects((all) => all?.map((s) => (s.subject === subject ? changed : s)) ?? all)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
   async function deleteSubject() {
     if (!course) return
     try {
@@ -193,6 +219,7 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
           ← Back to {course.title}
         </a>
         <div className="title-row">
+          <SubjectLogo api={api} course={course.name} subject={found} size="large" />
           <h2 id="subject-title">{subjectName}</h2>
           {isOwner && (
             <button
@@ -259,6 +286,36 @@ export function SubjectPage({ api, courseId, subject }: { api: StudyApi; courseI
               <Icon name="code" />
               Tools
             </button>
+            <button
+              type="button"
+              className="secondary"
+              aria-label={found.logo ? `Change the logo of ${subjectName}` : `Add a logo to ${subjectName}`}
+              onClick={() => logoPicker.current?.click()}
+            >
+              <Icon name="image" />
+              {found.logo ? 'Change logo' : 'Add logo'}
+            </button>
+            <input
+              ref={logoPicker}
+              type="file"
+              accept={IMAGE_ACCEPT}
+              hidden
+              aria-label={`The logo of ${subjectName}`}
+              onChange={(e) => {
+                void setLogo(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+            {found.logo && (
+              <button
+                type="button"
+                className="secondary"
+                aria-label={`Remove the logo of ${subjectName}`}
+                onClick={removeLogo}
+              >
+                Remove logo
+              </button>
+            )}
             {of.length === 0 && (
               <button
                 type="button"

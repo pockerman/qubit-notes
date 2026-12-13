@@ -41,6 +41,8 @@ pytest_plugins = [
     "tests.bdd.steps.topic_names_steps",
     "tests.bdd.steps.course_names_steps",
     "tests.bdd.steps.subjects_steps",
+    "tests.bdd.steps.subject_logos_steps",
+    "tests.bdd.steps.ui_subject_logos_steps",
     "tests.bdd.steps.ui_steps",
     "tests.bdd.steps.papers_steps",
     "tests.bdd.steps.rating_steps",
