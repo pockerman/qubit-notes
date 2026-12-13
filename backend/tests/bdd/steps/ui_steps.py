@@ -651,13 +651,13 @@ def told_ai_not_available(page):
 @when(parsers.parse('I ask "{question}"'))
 def ask(page, question):
     assistant = _assistant(page)
-    turns = assistant.get_by_role("list", name="Conversation").locator("li.turn")
+    # the turns replied to: the one being replied to is busy until its reply is done
+    turns = assistant.get_by_role("list", name="Conversation").locator('li.turn:not([aria-busy="true"])')
     before = turns.count()
     assistant.get_by_role("textbox", name="Ask the assistant").fill(question)
     assistant.get_by_role("button", name="Ask", exact=True).click()
     # the AI may take minutes on a local model
-    expect(assistant.get_by_text("Thinking…")).to_have_count(0, timeout=600_000)
-    expect(turns).to_have_count(before + 1)
+    expect(turns).to_have_count(before + 1, timeout=600_000)
 
 
 def _cites(reply, title: str) -> None:

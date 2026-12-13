@@ -17,6 +17,9 @@ Feature: Asking the assistant
   so follow-up questions can refer to what was said before, and the conversation is
   there when the student comes back to it. A student can start a new conversation.
 
+  The student sees the reply as it is made: what the assistant is doing while they wait,
+  and an answer's text as it is written, rather than nothing until it is done.
+
   Background:
     Given I am the student "maria"
     And I have uploaded "fem-notes.md" to "aeronautics/numerical-methods/finite-elements" with the content:
@@ -120,3 +123,23 @@ Feature: Asking the assistant
       And I have shared the course "aeronautics" with "tom" as a reader
       When the student "tom" opens "fem-notes.md"
       Then the conversation of "tom" with the assistant on "fem-notes.md" is empty
+
+  Rule: The reply is shown as it is made
+
+    Scenario: I see what the assistant is doing, and the answer as it is written
+      Given I am reading the section "1 Introduction" of "fem-notes.md"
+      When I ask the assistant "What does the finite element method divide a domain into?" and watch it reply
+      Then I am told the assistant is thinking, then searching my material, then writing
+      And the answer comes in pieces, which together are the answer
+      And the answer cites the section "1 Introduction" of "fem-notes.md"
+
+    Scenario: I am told when the assistant is writing a summary
+      Given I am reading the section "2 Shape functions" of "fem-notes.md"
+      When I ask the assistant "Summarise this section" and watch it reply
+      Then I am told the assistant is thinking, then writing a summary
+      And the assistant gives me a summary of the section "2 Shape functions" of "fem-notes.md"
+
+    Scenario: A request refused before the assistant starts on it is refused at once
+      Given I am reading the section "1 Introduction" of "fem-notes.md"
+      When I ask the assistant "   " and watch it reply
+      Then I am told to ask the assistant something

@@ -6,6 +6,7 @@ from typing import Any
 from qubit_notes.platform.port import (
     Completion,
     Message,
+    OnText,
     PlatformError,
     Researched,
     Speech,
@@ -13,6 +14,9 @@ from qubit_notes.platform.port import (
     WebSource,
     chosen_ai,
 )
+
+# how many characters of its answer the fake AI streams at a time
+STREAMED_CHARACTERS = 7
 
 
 class FakeAI:
@@ -120,6 +124,7 @@ class FakeAI:
         prompt: str,
         json_schema: dict[str, Any] | None = None,
         history: list[Message] | None = None,
+        on_text: OnText | None = None,
     ) -> Completion:
         self.systems.append(system)
         if self.fails:
@@ -129,6 +134,9 @@ class FakeAI:
         if json_schema is not None and self.invalid_replies:
             self.invalid_replies -= 1
             text = "This is not what was asked for."
+        # streamed a few characters at a time, as a provider streams it
+        for i in range(0, len(text) if on_text else 0, STREAMED_CHARACTERS):
+            on_text(text[i : i + STREAMED_CHARACTERS])
         return Completion(
             text=text, provider=provider, model=model, input_tokens=self.tokens[0], output_tokens=self.tokens[1]
         )
