@@ -5,6 +5,7 @@ import { RenameForm } from '../components/RenameForm'
 import { ToolChoice } from '../components/ToolChoice'
 import { href, navigate } from '../router'
 import { Icon } from '../components/Icon'
+import { SubjectLogo } from '../components/SubjectLogo'
 
 // a subject, before any of its topics
 function NewSubjectForm({
@@ -231,29 +232,30 @@ export function CoursePage({ api, courseId }: { api: StudyApi; courseId: string 
         <p className="note">This course has no material yet.</p>
       ) : (
         <ul className="topics subjects" aria-label="Subjects">
-          {subjects.map(({ subject, name }) => (
-            <li key={subject}>
-              <section className="subject" aria-label={name}>
+          {subjects.map((found) => (
+            <li key={found.subject}>
+              <section className="subject" aria-label={found.name}>
                 <header className="topic-header">
+                  <SubjectLogo api={api} course={course.name} subject={found} />
                   <h3>
-                    <a href={href({ page: 'subject', courseId: course.id, subject })}>{name}</a>
+                    <a href={href({ page: 'subject', courseId: course.id, subject: found.subject })}>{found.name}</a>
                   </h3>
                   {isOwner && (
                     <button
                       type="button"
                       className="secondary"
-                      aria-label={`Rename ${name}`}
-                      onClick={() => setRenaming(renaming === subject ? null : subject)}
+                      aria-label={`Rename ${found.name}`}
+                      onClick={() => setRenaming(renaming === found.subject ? null : found.subject)}
                     >
                       <Icon name="rename" />
                       Rename
                     </button>
                   )}
                 </header>
-                {renaming === subject && (
+                {renaming === found.subject && (
                   <RenameForm
-                    name={name}
-                    onRename={(newName) => renameSubject(subject, newName)}
+                    name={found.name}
+                    onRename={(newName) => renameSubject(found.subject, newName)}
                     onCancel={() => setRenaming(null)}
                   />
                 )}

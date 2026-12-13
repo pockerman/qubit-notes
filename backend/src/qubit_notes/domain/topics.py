@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 from datetime import UTC, datetime
@@ -13,8 +14,8 @@ from sqlalchemy.engine import Engine
 from qubit_notes import storage
 from qubit_notes.domain.conversions import is_original
 from qubit_notes.domain.courses import SLUG, Course, Courses
-from qubit_notes.domain.errors import Conflict, InvalidRequest, NotFound
-from qubit_notes.domain.images import is_image
+from qubit_notes.domain.errors import Conflict, InvalidRequest, NotFound, TooLarge
+from qubit_notes.domain.images import MB, Image, image_type, is_image
 from qubit_notes.domain.tools import TOOLS
 from qubit_notes.platform.port import StudyPlatform
 
@@ -39,6 +40,12 @@ class Subject(BaseModel):
     topics: int
     # the tools attached to it, by id
     tools: list[str] = []
+    # the version of its logo, which changes with it; None if it has none (features/subject_logos.feature)
+    logo: str | None = None
+
+
+# the largest logo a subject can have
+MAX_LOGO_MB = 1
 
 
 def _known(tools: list[str]) -> list[str]:
@@ -166,6 +173,10 @@ class Topics:
                 connection.execute(select(names.c.subject, names.c.name).where(names.c.course_id == course.id)).all()
             )
             attached = storage.subject_tools
+            logos = storage.subject_logos
+            versions = dict(
+                connection.execute(select(logos.c.subject, logos.c.version).where(logos.c.course_id == course.id)).all()
+            )
             tools: dict[str, list[str]] = {}
             for row in connection.execute(
                 select(attached.c.subject, attached.c.tool)
@@ -177,7 +188,13 @@ class Topics:
         for topic in topics:
             counts[topic.subject] = counts.get(topic.subject, 0) + 1
         return [
-            Subject(subject=s, name=subject_names.get(s) or named(s), topics=counts[s], tools=tools.get(s, []))
+            Subject(
+                subject=s,
+                name=subject_names.get(s) or named(s),
+                topics=counts[s],
+                tools=tools.get(s, []),
+                logo=versions.get(s),
+            )
             for s in sorted(counts)
         ]
 
@@ -191,8 +208,60 @@ class Topics:
         if found.topics:
             raise InvalidRequest(f"delete the topics of {found.name!r} first")
         with self._engine.begin() as connection:
-            for table in (storage.subjects, storage.subject_names, storage.subject_tools):
+            for table in (storage.subjects, storage.subject_names, storage.subject_tools, storage.subject_logos):
                 connection.execute(delete(table).where(table.c.course_id == course.id, table.c.subject == subject))
+
+    # logos (features/subject_logos.feature)
+
+    def set_logo(self, student: str, course_name: str, subject: str, filename: str, content: bytes) -> Subject:
+        """gives the subject the image as its logo, in place of the one it had; only its course's owners do"""
+        course = self._courses.get(student, course_name)
+        self._courses.require_owner(student, course)
+        self._subject(course, subject)
+        content_type = image_type(filename, content)
+        if len(content) > MAX_LOGO_MB * MB:
+            raise TooLarge(f"{filename!r} is {len(content) / MB:.1f} MB; a logo is up to {MAX_LOGO_MB} MB")
+        logos = storage.subject_logos
+        row = {
+            "content_type": content_type,
+            "content": content,
+            "version": hashlib.sha256(content).hexdigest()[:16],
+            "updated_at": datetime.now(UTC),
+        }
+        with self._engine.begin() as connection:
+            connection.execute(delete(logos).where(logos.c.course_id == course.id, logos.c.subject == subject))
+            connection.execute(insert(logos).values(course_id=course.id, subject=subject, **row))
+        return self._subject(course, subject)
+
+    def logo(self, student: str, course_name: str, subject: str) -> Image:
+        """the subject's logo, for anyone the course is shared with"""
+        course = self._courses.get(student, course_name)
+        logos = storage.subject_logos
+        with self._engine.connect() as connection:
+            row = connection.execute(
+                select(logos.c.content_type, logos.c.content).where(
+                    logos.c.course_id == course.id, logos.c.subject == subject
+                )
+            ).first()
+        if row is None:
+            raise NotFound(f"the subject {subject!r} of {course.name!r} has no logo")
+        return Image(filename=f"{subject}-logo", content_type=row.content_type, content=bytes(row.content))
+
+    def remove_logo(self, student: str, course_name: str, subject: str) -> Subject:
+        """the subject without a logo; only its course's owners take it away"""
+        course = self._courses.get(student, course_name)
+        self._courses.require_owner(student, course)
+        self._subject(course, subject)
+        logos = storage.subject_logos
+        with self._engine.begin() as connection:
+            connection.execute(delete(logos).where(logos.c.course_id == course.id, logos.c.subject == subject))
+        return self._subject(course, subject)
+
+    def _subject(self, course: Course, subject: str) -> Subject:
+        found = next((s for s in self.subjects_of(course) if s.subject == subject), None)
+        if found is None:
+            raise NotFound(f"no subject {subject!r} in {course.name!r}")
+        return found
 
     def rename(self, student: str, course_name: str, subject: str, topic: str, name: str) -> Topic:
         """gives the topic another name; its id stays"""
@@ -287,6 +356,7 @@ class Topics:
                 storage.subjects,
                 storage.subject_names,
                 storage.subject_tools,
+                storage.subject_logos,
             ):
                 connection.execute(delete(table).where(table.c.course_id == course_id))
 

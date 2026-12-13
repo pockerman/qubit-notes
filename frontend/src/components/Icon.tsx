@@ -62,6 +62,7 @@ const PATHS = {
   write: ['M12 20h8', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   lessons: ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z', 'M4 20.5V5.5', 'M12 7v6', 'M9 10h6'],
   rename: ['M4 7V5h16v2', 'M12 5v14', 'M9 19h6'],
+  image: ['M4 5h16v14H4z', 'M4 16l5-5 4 4 2-2 5 5', 'M15.5 9.5h.01'],
 } as const
 
 export type IconName = keyof typeof PATHS

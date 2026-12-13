@@ -91,6 +91,8 @@ export type Subject = {
   topics: number
   // the tools attached to it, by id
   tools: string[]
+  // the version of its logo, which changes with it; null if it has none (features/subject_logos.feature)
+  logo: string | null
 }
 
 export type Topic = {
@@ -1089,6 +1091,26 @@ export class StudyApi {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),
     })
+  }
+
+  /** Gives the subject the image as its logo, in place of the one it had; the subject. */
+  setSubjectLogo(course: string, subject: string, file: File): Promise<Subject> {
+    const [c, s] = [course, subject].map(encodeURIComponent)
+    const form = new FormData()
+    form.append('file', file)
+    return this.request(`/courses/${c}/subjects/${s}/logo`, { method: 'PUT', body: form })
+  }
+
+  /** Takes the subject's logo away; the subject. */
+  removeSubjectLogo(course: string, subject: string): Promise<Subject> {
+    const [c, s] = [course, subject].map(encodeURIComponent)
+    return this.request(`/courses/${c}/subjects/${s}/logo`, { method: 'DELETE' })
+  }
+
+  /** The subject's logo, of the version given, so a new one isn't taken for the old. */
+  async subjectLogo(course: string, subject: string, version: string): Promise<Blob> {
+    const [c, s] = [course, subject].map(encodeURIComponent)
+    return (await this.fetch(`/courses/${c}/subjects/${s}/logo?v=${encodeURIComponent(version)}`)).blob()
   }
 
   /** Renames the subject; the course's topics. */

@@ -18,6 +18,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Table,
@@ -77,6 +78,19 @@ subject_names = Table(
     Column("course_id", String, primary_key=True),
     Column("subject", String, primary_key=True),
     Column("name", String, nullable=False),
+)
+
+# a subject's logo, an image the owners give it (features/subject_logos.feature); its version changes with its content,
+# so a logo shown before isn't shown in place of a new one
+subject_logos = Table(
+    "subject_logos",
+    metadata,
+    Column("course_id", String, primary_key=True),
+    Column("subject", String, primary_key=True),
+    Column("content_type", String, nullable=False),
+    Column("content", LargeBinary, nullable=False),
+    Column("version", String, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
 )
 
 # the tools attached to a subject (domain/tools.py)
