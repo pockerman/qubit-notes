@@ -1339,6 +1339,80 @@ def see_image(page, alt):
     page.wait_for_function("image => image.complete && image.naturalWidth > 0", arg=image.element_handle())
 
 
+def _animation(page: Page):
+    return page.get_by_role("main").get_by_role("group", name=re.compile("^Animation: "))
+
+
+def _drawing(page: Page, script: str):
+    """what the script says of the animation's SVG, in its frame; the frame is the page's own, though it runs nothing"""
+    return (
+        _animation(page)
+        .locator("iframe")
+        .evaluate(f"frame => (svg => {script})(frame.contentDocument.querySelector('svg'))")
+    )
+
+
+@then(parsers.parse('I see the animation "{alt}", playing'))
+def see_animation_playing(page, alt):
+    animation = page.get_by_role("main").get_by_role("group", name=f"Animation: {alt}", exact=True)
+    expect(animation.locator("iframe")).to_have_attribute("title", alt)
+    expect(animation.get_by_role("button", name="Pause")).to_be_visible()
+    expect(animation.get_by_role("slider", name="Moment of the animation")).to_be_visible()
+    assert not _drawing(page, "svg.animationsPaused()")
+
+
+@then("nothing in it can run")
+def animation_runs_nothing(page):
+    # sandboxed without scripts, and loading nothing besides itself
+    expect(_animation(page).locator("iframe")).to_have_attribute("sandbox", "allow-same-origin")
+    policy = (
+        _animation(page)
+        .locator("iframe")
+        .evaluate("frame => frame.contentDocument.querySelector('meta[http-equiv=Content-Security-Policy]').content")
+    )
+    assert "default-src 'none'" in policy, policy
+
+
+@when("I pause the animation")
+def pause_animation(page):
+    _animation(page).get_by_role("button", name="Pause").click()
+
+
+@when(parsers.parse("I move the animation to {seconds:g} seconds"))
+def move_animation(page, seconds):
+    # with the keyboard, as a student can: to its start, then a step of 0.1 s at a time
+    slider = _animation(page).get_by_role("slider", name="Moment of the animation")
+    slider.focus()
+    slider.press("Home")
+    for _ in range(round(seconds * 10)):
+        slider.press("ArrowRight")
+
+
+@then(parsers.parse("the animation is at {seconds:g} seconds, paused"))
+def animation_at(page, seconds):
+    animation = _animation(page)
+    expect(animation.get_by_role("button", name="Play")).to_be_visible()
+    expect(animation.get_by_role("slider", name="Moment of the animation")).to_have_value(f"{seconds:g}")
+    assert _drawing(page, "svg.animationsPaused()")
+    assert abs(_drawing(page, "svg.getCurrentTime()") - seconds) < 0.05
+
+
+@when("I play the animation")
+def play_animation(page):
+    _animation(page).get_by_role("button", name="Play").click()
+
+
+@then("the animation is playing")
+def animation_playing(page):
+    expect(_animation(page).get_by_role("button", name="Pause")).to_be_visible()
+    assert not _drawing(page, "svg.animationsPaused()")
+    started = _drawing(page, "svg.getCurrentTime()")
+    page.wait_for_function(
+        "([frame, started]) => frame.contentDocument.querySelector('svg').getCurrentTime() > started + 0.2",
+        arg=[_animation(page).locator("iframe").element_handle(), started],
+    )
+
+
 @when(parsers.parse('I add the image "{name}" with the caption "{caption}"'))
 def add_image_while_writing(page, name, caption):
     page.get_by_role("button", name="Add image").click()

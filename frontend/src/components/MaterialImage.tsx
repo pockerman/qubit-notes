@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MaterialImages, StudyApi } from '../api'
 import { IMAGE_ACCEPT } from '../images'
+import { animationLength } from '../animatedSvg'
+import { AnimatedSvg } from './AnimatedSvg'
 
 type Props = {
   api: StudyApi
@@ -16,6 +18,8 @@ type Props = {
 /** An image kept with a material. It's fetched as the student, since a plain <img src> can't say who they are. */
 export function MaterialImage({ api, courseId, documentId, path, alt, missing, onAdd }: Props) {
   const [url, setUrl] = useState<string | null>(null)
+  // an SVG animated with SVG's own animation, which is shown with controls to play, pause and move through it
+  const [animated, setAnimated] = useState<{ svg: string; length: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const picker = useRef<HTMLInputElement>(null)
 
@@ -24,8 +28,17 @@ export function MaterialImage({ api, courseId, documentId, path, alt, missing, o
     let objectUrl: string | null = null
     let cancelled = false
     api.image(courseId, documentId, path).then(
-      (blob) => {
+      async (blob) => {
         if (cancelled) return
+        if (blob.type === 'image/svg+xml') {
+          const svg = await blob.text()
+          const length = animationLength(svg)
+          if (cancelled) return
+          if (length !== null) {
+            setAnimated({ svg, length })
+            return
+          }
+        }
         objectUrl = URL.createObjectURL(blob)
         setUrl(objectUrl)
       },
@@ -72,5 +85,6 @@ export function MaterialImage({ api, courseId, documentId, path, alt, missing, o
       </span>
     )
   }
+  if (animated) return <AnimatedSvg svg={animated.svg} alt={alt} length={animated.length} />
   return url ? <img className="material-image" src={url} alt={alt} /> : <span className="note">Loading image…</span>
 }

@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 from pytest_bdd import given, parsers, then, when
 
 from qubit_notes.domain.images import MB
-from tests.images import SAFE_SVGS, UNSAFE_SVGS, make_image, make_png
+from tests.images import ANIMATED_SVG, SAFE_SVGS, UNSAFE_SVGS, make_image, make_png
 
 
 def _images_path(material: dict) -> str:
@@ -29,6 +29,12 @@ def _add(students, context, filename: str, name: str, content: bytes, path: str 
 @given(parsers.parse('I have added the image "{path}" to "{filename}"'))
 def add_image(students, context, path, filename):
     _add(students, context, filename, PurePosixPath(path).name, make_png(), path)
+
+
+@given(parsers.parse('I have added an animated SVG as "{path}" to "{filename}"'))
+def add_animated_svg(students, context, path, filename):
+    response = _add(students, context, filename, PurePosixPath(path).name, ANIMATED_SVG, path)
+    assert response.status_code == 200, response.text
 
 
 @when(parsers.parse('the student "{student}" adds the image "{path}" to "{filename}"'))

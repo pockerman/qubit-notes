@@ -1360,6 +1360,37 @@ main {
   margin: 8px 0;
 }
 
+/* an animated SVG image, in a frame as wide as the text, with its controls under it */
+.animated-image {
+  display: block;
+  margin: 8px 0;
+}
+
+.animated-image iframe.material-image {
+  width: 100%;
+  height: auto;
+  border: 0;
+  margin: 0;
+}
+
+.animation-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.animation-controls input[type='range'] {
+  flex: 1;
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.animation-controls .note {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .image-missing {
   display: inline-flex;
   flex-wrap: wrap;
