@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/pockerman/qubit-notes/compare/v0.2.1...v0.3.0) (2026-12-13)
+
+
+### Features
+
+* **subjects:** a logo for each subject ([#76](https://github.com/pockerman/qubit-notes/issues/76)) ([ba5b514](https://github.com/pockerman/qubit-notes/commit/ba5b514457537eecd46e62d5fd0c992ed2ef8b75))
+
 ## [0.2.1](https://github.com/pockerman/qubit-notes/compare/v0.2.0...v0.2.1) (2026-12-08)
 
 
