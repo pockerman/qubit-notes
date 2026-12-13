@@ -3,7 +3,7 @@ for OpenAI's speech model."""
 
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from pathlib import Path
 
 from playwright.sync_api import expect
@@ -54,7 +54,7 @@ def _files(app) -> list[Path]:
     return sorted((Path(app.state.settings.files_dir) / "audio").glob("*.mp3"))
 
 
-class Inline:
+class Inline(Executor):
     """makes the audio there and then: one in-memory database, shared by threads, loses what another thread writes"""
 
     def submit(self, fn, *args) -> Future:
