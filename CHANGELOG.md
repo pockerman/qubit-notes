@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/pockerman/qubit-notes/compare/v0.4.0...v0.4.1) (2026-12-13)
+
+
+### Bug fixes
+
+* the app waits for audio being made before its database is closed ([#80](https://github.com/pockerman/qubit-notes/issues/80)) ([eaa32e8](https://github.com/pockerman/qubit-notes/commit/eaa32e8f71c40c53cf17a17d9c23a3b718cef851))
+
 ## [0.4.0](https://github.com/pockerman/qubit-notes/compare/v0.3.0...v0.4.0) (2026-12-13)
 
 
