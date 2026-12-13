@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/pockerman/qubit-notes/compare/v0.3.0...v0.4.0) (2026-12-13)
+
+
+### Features
+
+* **assistant:** stream replies and show what the assistant is doing ([#78](https://github.com/pockerman/qubit-notes/issues/78)) ([b66198f](https://github.com/pockerman/qubit-notes/commit/b66198f518c59b6c3303f25e123a80f4eca04dfb))
+
 ## [0.3.0](https://github.com/pockerman/qubit-notes/compare/v0.2.1...v0.3.0) (2026-12-13)
 
 
