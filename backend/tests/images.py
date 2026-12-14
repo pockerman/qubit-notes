@@ -28,6 +28,12 @@ SVG = (
 )
 
 # SVGs that are drawings, as tools write them, by what they have
+# an SVG animated with SVG's own animation: a dot crossing it in 10 seconds, again and again
+ANIMATED_SVG = (
+    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><circle cx="10" cy="25" r="8" fill="#257de0">'
+    b'<animate attributeName="cx" values="10;90" dur="10s" repeatCount="indefinite"/></circle></svg>'
+)
+
 SAFE_SVGS = {
     # a label of diagrams.net: HTML in a <foreignObject>, with a picture to show where that isn't supported
     "HTML labels": (

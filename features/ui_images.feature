@@ -4,6 +4,11 @@ Feature: Images in the browser
   I want to add the images of my Markdown notes as I upload or write them
   So that I see my figures where they belong when I read
 
+  An SVG image animated with SVG's own animation (e.g. a map that changes year by year) is shown
+  with a button that plays and pauses it, and a slider that moves it to any moment, so the
+  student can stop on a step or go back to one. It plays from the start, or starts paused for a
+  student who asks their system for reduced motion. It runs nothing, as any image.
+
   Background:
     Given I am signed in as "maria"
     And I have created the course "aeronautics"
@@ -83,3 +88,20 @@ Feature: Images in the browser
     And I open "fe-basics.txt" to read it
     And I start editing it
     Then I am not offered to add an image
+
+  Scenario: An animated SVG can be paused and moved through
+    Given I have uploaded "fem-notes.md" to "aeronautics/numerical-methods/finite-elements" with the content:
+      """
+      # 1 Meshing
+      ![The mesh, refined step by step](figures/refining.svg)
+      """
+    And I have added an animated SVG as "figures/refining.svg" to "fem-notes.md"
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    Then I see the animation "The mesh, refined step by step", playing
+    And nothing in it can run
+    When I pause the animation
+    And I move the animation to 4 seconds
+    Then the animation is at 4 seconds, paused
+    When I play the animation
+    Then the animation is playing
