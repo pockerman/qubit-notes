@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/pockerman/qubit-notes/compare/v0.4.1...v0.5.0) (2026-12-14)
+
+
+### Features
+
+* **images:** play, pause and move through an animated SVG in a note ([#82](https://github.com/pockerman/qubit-notes/issues/82)) ([d869d89](https://github.com/pockerman/qubit-notes/commit/d869d89f6e9d167b0737a8c10e9ade789b256a78))
+
 ## [0.4.1](https://github.com/pockerman/qubit-notes/compare/v0.4.0...v0.4.1) (2026-12-13)
 
 
