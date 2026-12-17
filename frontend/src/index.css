@@ -1706,21 +1706,75 @@ main {
   align-items: start;
 }
 
-/* the line between the text and the tool, in the gap left of the tool, as tall as the two */
-@media (min-width: 961px) {
+/* the line between the text and the tool, in the gap left of the tool, as tall as the two, shown whenever they are
+   side by side (below 901px the tool goes under the text), with a grip in its middle so it can be seen to move */
+@media (min-width: 901px) {
   .edit-beside.with-tool > aside,
   .edit-beside.with-tool > .resize-line {
     grid-column: 2;
     grid-row: 1;
   }
 
+  .edit-beside.with-tool > aside {
+    border-left: none;
+    padding-left: 1rem;
+  }
+
   .edit-beside.with-tool > .resize-line {
+    display: block;
     position: relative;
-    top: auto;
     align-self: stretch;
-    height: auto;
+    justify-self: start;
+    z-index: 2;
     width: 1rem;
     margin-left: -1rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .edit-beside.with-tool > .resize-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -1px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .edit-beside.with-tool > .resize-line::before {
+    content: '';
+    position: sticky;
+    top: 45vh;
+    display: block;
+    margin: 0.5rem 0 0 calc(1rem - 5px);
+    width: 9px;
+    height: 2.75rem;
+    border-radius: 5px;
+    border: 1px solid var(--muted, #8a9aa6);
+    /* three dots down its middle: the grip */
+    background:
+      radial-gradient(circle, var(--muted, #8a9aa6) 1.2px, transparent 1.6px) center / 9px 8px repeat-y,
+      var(--surface, #fff);
+    background-clip: padding-box;
+    z-index: 1;
+  }
+
+  .edit-beside.with-tool > .resize-line:hover::after,
+  .edit-beside.with-tool > .resize-line:focus-visible::after,
+  .edit-beside.with-tool > .resize-line.dragging::after {
+    width: 3px;
+    background: var(--accent);
+  }
+
+  .edit-beside.with-tool > .resize-line:hover::before,
+  .edit-beside.with-tool > .resize-line:focus-visible::before,
+  .edit-beside.with-tool > .resize-line.dragging::before {
+    border-color: var(--accent);
+  }
+
+  .edit-beside.with-tool > .resize-line:focus-visible {
+    outline: none;
   }
 }
 
