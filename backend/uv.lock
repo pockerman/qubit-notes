@@ -2250,7 +2250,7 @@ wheels = [
 
 [[package]]
 name = "qubit-notes"
-version = "0.4.1"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
