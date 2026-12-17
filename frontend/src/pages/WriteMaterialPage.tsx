@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import type { Course, StudyApi, Topic } from '../api'
 import { AddImage } from '../components/AddImage'
 import { AddReference } from '../components/AddReference'
 import { ProgramEditor } from '../components/ProgramEditor'
+import { EditResizeLine } from '../components/ResizeLine'
+import { keptWidth } from '../panelWidth'
 import { useProgramEditors } from '../programs'
 import { Markdown, type ImageRenderer } from '../components/Markdown'
 import { useImageDrafts } from '../imageDrafts'
@@ -50,6 +52,9 @@ export function WriteMaterialPage({ api, courseId, subject, topic, initial, choo
   const programs = useProgramEditors(tools)
   // the writing assistant, beside the text in the place of the code editors
   const [writing, setWriting] = useState(false)
+  // as wide as the student made the tool beside the text, by moving the line between them
+  const [panelWidth, setPanelWidth] = useState<number | null>(keptWidth)
+  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     api.courses().then(
@@ -132,7 +137,15 @@ export function WriteMaterialPage({ api, courseId, subject, topic, initial, choo
         </h2>
       </header>
 
-      <div className={programs.language || writing ? 'edit-beside with-tool' : 'edit-beside'}>
+      <div
+        ref={box}
+        className={programs.language || writing ? 'edit-beside with-tool' : 'edit-beside'}
+        style={
+          (programs.language || writing) && panelWidth !== null
+            ? ({ '--panel-width': `${panelWidth}px` } as CSSProperties)
+            : undefined
+        }
+      >
         <form className="editor card" aria-label="Write material" onSubmit={save}>
           <label>
             Name
@@ -293,6 +306,7 @@ export function WriteMaterialPage({ api, courseId, subject, topic, initial, choo
             onClose={programs.close}
           />
         )}
+        {(programs.language || writing) && <EditResizeLine box={box} onWidth={setPanelWidth} />}
       </div>
     </section>
   )

@@ -2359,7 +2359,8 @@ def _line(page: Page):
 
 
 def _panel_width(page: Page) -> float:
-    return page.locator(".reader-body > .beside").bounding_box()["width"]
+    # beside the text being read, or beside the material being edited or written (ui_writing_assistant.feature)
+    return page.locator(".reader-body > .beside, .edit-beside > aside").first.bounding_box()["width"]
 
 
 @when(
