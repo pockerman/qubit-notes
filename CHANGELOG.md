@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/pockerman/qubit-notes/compare/v0.5.0...v0.6.0) (2026-12-17)
+
+
+### Features
+
+* **writing:** drag the line between the editor and the writing assistant to resize it ([#85](https://github.com/pockerman/qubit-notes/issues/85)) ([fc38de1](https://github.com/pockerman/qubit-notes/commit/fc38de1bcdd1e662d95294713d6735dabe256d8a))
+
 ## [0.5.0](https://github.com/pockerman/qubit-notes/compare/v0.4.1...v0.5.0) (2026-12-14)
 
 
