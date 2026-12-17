@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/pockerman/qubit-notes/compare/v0.6.0...v0.6.1) (2026-12-17)
+
+
+### Bug fixes
+
+* **writing:** show the line beside the writing assistant, with a grip ([#87](https://github.com/pockerman/qubit-notes/issues/87)) ([e510b89](https://github.com/pockerman/qubit-notes/commit/e510b891d590aae3cc407957dd8287f0555fb209))
+
 ## [0.6.0](https://github.com/pockerman/qubit-notes/compare/v0.5.0...v0.6.0) (2026-12-17)
 
 
