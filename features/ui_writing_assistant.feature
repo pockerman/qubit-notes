@@ -17,6 +17,10 @@ Feature: The writing assistant in the browser
   thumbs down, as below the assistant's: the thumb chosen stays pressed, and choosing it again
   takes the rating back.
 
+  The line between the text and the writing assistant can be dragged, or moved with the arrow keys,
+  to give the assistant more or less of the page, as beside the text being read (see Asking the
+  assistant in the browser); the width chosen is the same, kept in the browser.
+
   Background:
     Given I am signed in as "maria"
     And I have created the course "aeronautics"
@@ -87,3 +91,25 @@ Feature: The writing assistant in the browser
     And the thumbs up of the writing assistant's reply is not pressed
     When I give the writing assistant's reply a thumbs down
     Then neither thumb of the writing assistant's reply is pressed
+
+  Scenario: Give the writing assistant more of the page by dragging the line beside it
+    When I open the course "Aeronautics"
+    And I write material in the topic "Finite elements"
+    And I open the writing assistant
+    And I drag the line between the text and the assistant 150 pixels to the left
+    Then the assistant is 150 pixels wider
+    When I drag the line between the text and the assistant 75 pixels to the right
+    Then the assistant is 75 pixels wider than it was at first
+
+  Scenario: Widen the writing assistant beside the material being edited
+    Given I have uploaded "fem-notes.md" to "aeronautics/numerical-methods/finite-elements" with the content:
+      """
+      # 1 Introduction
+      The finite element method divides a domain into small elements.
+      """
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I start editing the material
+    And I open the writing assistant
+    And I move the line between the text and the assistant to the left with the arrow keys
+    Then the assistant is wider than it was at first

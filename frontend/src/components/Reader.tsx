@@ -27,7 +27,7 @@ import { ProgramEditor } from './ProgramEditor'
 import { useProgramEditors } from '../programs'
 import { useSubjectTools } from '../subjectTools'
 import { ToolsMenu } from './ToolsMenu'
-import { ResizeLine } from './ResizeLine'
+import { EditResizeLine, ResizeLine } from './ResizeLine'
 import { keptWidth } from '../panelWidth'
 import { WritingAssistant } from './WritingAssistant'
 import { Markdown, type ImageRenderer } from './Markdown'
@@ -457,6 +457,8 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
   // the panel beside the text, as wide as the student made it by moving the line between them, if they did
   const besideRef = useRef<HTMLDivElement>(null)
   const [panelWidth, setPanelWidth] = useState<number | null>(keptWidth)
+  // the material being edited, with the tool beside it
+  const editBox = useRef<HTMLDivElement>(null)
   // the passages with notes, painted over the text once it is shown
   useEffect(() => paintPassages(text.current, notes), [notes, parts, material])
   useEffect(
@@ -976,7 +978,15 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
       )}
 
       {editing && (
-        <div className={toolPanel || writing ? 'edit-beside with-tool' : 'edit-beside'}>
+        <div
+          ref={editBox}
+          className={toolPanel || writing ? 'edit-beside with-tool' : 'edit-beside'}
+          style={
+            (toolPanel || writing) && panelWidth !== null
+              ? ({ '--panel-width': `${panelWidth}px` } as CSSProperties)
+              : undefined
+          }
+        >
           <Editor
             api={api}
             courseId={courseId}
@@ -1001,6 +1011,7 @@ export function Reader({ api, courseId, documentId, section, canEdit, onClose, p
             }}
           />
           {toolPanel}
+          {(toolPanel || writing) && <EditResizeLine box={editBox} onWidth={setPanelWidth} />}
         </div>
       )}
 

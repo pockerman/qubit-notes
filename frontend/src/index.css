@@ -1700,9 +1700,28 @@ main {
 /* a tool beside the material being edited or written */
 .edit-beside.with-tool {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+  /* as wide as the student made the tool, by moving the line between the text and it */
+  grid-template-columns: minmax(0, 1fr) var(--panel-width, minmax(22rem, 30rem));
   gap: 1rem;
   align-items: start;
+}
+
+/* the line between the text and the tool, in the gap left of the tool, as tall as the two */
+@media (min-width: 961px) {
+  .edit-beside.with-tool > aside,
+  .edit-beside.with-tool > .resize-line {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .edit-beside.with-tool > .resize-line {
+    position: relative;
+    top: auto;
+    align-self: stretch;
+    height: auto;
+    width: 1rem;
+    margin-left: -1rem;
+  }
 }
 
 @media (max-width: 900px) {

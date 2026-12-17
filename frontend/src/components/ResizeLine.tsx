@@ -81,3 +81,21 @@ export function ResizeLine({ panel, text, onWidth }: Props) {
     />
   )
 }
+
+/**
+ * The same line between the material being edited or written and the tool beside it, the writing assistant or a
+ * code editor (features/ui_writing_assistant.feature): the text is the box's form, the panel its aside.
+ */
+export function EditResizeLine({ box, onWidth }: { box: RefObject<HTMLElement | null>; onWidth: Props['onWidth'] }) {
+  const text = {
+    get current() {
+      return box.current?.querySelector<HTMLElement>(':scope > form') ?? null
+    },
+  }
+  const panel = {
+    get current() {
+      return box.current?.querySelector<HTMLElement>(':scope > aside') ?? null
+    },
+  }
+  return <ResizeLine panel={panel} text={text} onWidth={onWidth} />
+}
