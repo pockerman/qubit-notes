@@ -426,7 +426,7 @@ def not_typeset(page, tex):
 
 @then(parsers.parse('I see the text "{text}"'))
 def see_text(page, text):
-    expect(page.get_by_role("article", name="Section text")).to_contain_text(text)
+    expect(_section_text(page)).to_contain_text(text)
 
 
 # notes
@@ -1209,6 +1209,45 @@ def back_to_writing(page):
 @then("the text I typed is still there")
 def typed_text_still_there(page, context):
     expect(page.get_by_role("form", name="Write material").get_by_label("Text")).to_have_value(context["typed"])
+
+
+@when(parsers.parse('I put the cursor after "{words}"'))
+def put_cursor_after(page, words):
+    page.get_by_role("form", name="Write material").get_by_label("Text").evaluate(
+        """(textarea, words) => {
+          const at = textarea.value.indexOf(words) + words.length
+          textarea.focus()
+          textarea.setSelectionRange(at, at)
+        }""",
+        words,
+    )
+
+
+@when(parsers.re(r"I add a table of (?P<columns>\d+) columns? and (?P<rows>\d+) rows?"))
+def add_table(page, columns, rows):
+    page.get_by_role("button", name="Add table").click()
+    group = page.get_by_role("group", name="Add a table")
+    group.get_by_label("Columns").select_option(columns)
+    group.get_by_label("Rows").select_option(rows)
+    group.get_by_role("button", name="Insert").click()
+    expect(group).to_have_count(0)
+
+
+@when(parsers.parse('I type "{words}" over what is selected'))
+def type_over_selection(page, words):
+    page.keyboard.type(words)
+
+
+@then("the text is:")
+def text_is(page, docstring):
+    text = page.get_by_role("form", name="Write material").get_by_label("Text")
+    expect(text).to_have_value(docstring)
+
+
+@then(parsers.re(r"the table has (?P<rows>\d+) rows? below its headings"))
+def table_has_rows(page, rows):
+    table = _section_text(page).get_by_role("table")
+    expect(table.locator("tbody").get_by_role("row")).to_have_count(int(rows))
 
 
 @when("I cancel, but choose to keep writing")

@@ -16,9 +16,11 @@ import { formatMoment } from '../moments'
 import { namesOf } from '../names'
 import { brokenReferences } from '../notices'
 import { insertAtCursor, referenceLinks } from '../referenceLinks'
+import { insertTable } from '../tables'
 import { href } from '../router'
 import { AddImage } from './AddImage'
 import { AddReference } from './AddReference'
+import { AddTable } from './AddTable'
 import { Assistant } from './Assistant'
 import { AudioPanel } from './AudioPanel'
 import { ComprehensionPanel } from './ComprehensionPanel'
@@ -169,6 +171,9 @@ function Editor({
           </label>
         )}
         {markdown && text !== null && <AddImage onInsert={images.insert} />}
+        {markdown && text !== null && (
+          <AddTable onInsert={(columns, rows) => insertTable(text, setText, textarea, columns, rows)} />
+        )}
         {markdown && text !== null && (
           <AddReference
             api={api}
