@@ -7,6 +7,9 @@ Feature: Writing material in the browser
   The editor has a "Write" tab, where the Markdown is typed or pasted, and a "Preview" tab,
   which shows it formatted the way the reader will.
 
+  "Add table" asks how many columns and rows a table has, and puts it, empty, below the line the
+  cursor is in, with its first heading selected to be typed over.
+
   Background:
     Given I am signed in as "maria"
     And I have created the course "aeronautics"
@@ -43,6 +46,48 @@ Feature: Writing material in the browser
     And I see a table with the columns "Element, Nodes"
     When I go back to writing
     Then the text I typed is still there
+
+  Scenario: Add a table by choosing its columns and rows
+    When I open the course "Aeronautics"
+    And I write material in the topic "Finite elements"
+    And I type:
+      """
+      The elements compared:
+      What follows the table.
+      """
+    And I put the cursor after "The elements"
+    And I add a table of 2 columns and 3 rows
+    And I type "Element" over what is selected
+    Then the text is:
+      """
+      The elements compared:
+
+      | Element | Column 2 |
+      | -------- | -------- |
+      |          |          |
+      |          |          |
+      |          |          |
+
+      What follows the table.
+      """
+    When I preview it
+    Then I see a table with the columns "Element, Column 2"
+    And the table has 3 rows below its headings
+    And I see the text "What follows the table."
+
+  Scenario: Add a table to a material being edited
+    Given I have uploaded "fem-notes.md" to "aeronautics/numerical-methods/finite-elements" with the content:
+      """
+      # 1 Elements
+      The elements compared.
+      """
+    When I open the course "Aeronautics"
+    And I open "fem-notes.md" to read it
+    And I start editing it
+    And I add a table of 1 column and 2 rows
+    And I save my changes
+    Then I see a table with the columns "Column 1"
+    And the table has 2 rows below its headings
 
   Scenario: Preview mathematics before saving it
     When I open the course "Aeronautics"

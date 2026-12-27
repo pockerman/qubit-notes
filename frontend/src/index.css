@@ -1403,6 +1403,7 @@ main {
 }
 
 .add-image,
+.add-table,
 .add-reference {
   display: grid;
   gap: 8px;

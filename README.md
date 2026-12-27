@@ -24,7 +24,8 @@ platform. It can run on the [gogi](../gogi) platform instead, with the [gogi-pyt
 - **Courses, subjects and topics.** Organise material by course, subject and topic, created before there is any
   material for them, with names and titles of your own ([Subjects and topics](#subjects-and-topics)).
 - **Material.** Upload Markdown, text, PDFs, EPUBs and videos (MP4, WebM), large files included; or write a topic's
-  material in the editor, with a preview, and edit it later. Markdown material keeps its images.
+  material in the editor, with a preview, and edit it later. Tables are added by choosing their columns and rows.
+  Markdown material keeps its images.
 - **Lessons from a document.** Upload a textbook as a PDF, an EPUB or Markdown to a subject, and get a topic of each
   of its chapters, with the chapter's text as its material ([Lessons from a document](#lessons-from-a-document)).
 - **Papers.** Keep the papers you read under My papers, in collections apart from your courses: each paper stays

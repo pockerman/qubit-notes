@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import type { Course, StudyApi, Topic } from '../api'
 import { AddImage } from '../components/AddImage'
 import { AddReference } from '../components/AddReference'
+import { AddTable } from '../components/AddTable'
 import { ProgramEditor } from '../components/ProgramEditor'
 import { EditResizeLine } from '../components/ResizeLine'
 import { keptWidth } from '../panelWidth'
@@ -13,6 +14,7 @@ import { brokenReferences, leaveNotice } from '../notices'
 import { insertAtCursor, referenceLinks, useReferencesIn } from '../referenceLinks'
 import { href, navigate } from '../router'
 import { useSubjectTools } from '../subjectTools'
+import { insertTable } from '../tables'
 import { ToolsMenu } from '../components/ToolsMenu'
 import { WritingAssistant } from '../components/WritingAssistant'
 
@@ -247,6 +249,9 @@ export function WriteMaterialPage({ api, courseId, subject, topic, initial, choo
           )}
 
           {tab === 'write' && <AddImage onInsert={images.insert} />}
+          {tab === 'write' && (
+            <AddTable onInsert={(columns, rows) => insertTable(text, setText, textarea, columns, rows)} />
+          )}
           {tab === 'write' && (
             <AddReference
               api={api}
