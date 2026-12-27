@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/pockerman/qubit-notes/compare/v0.6.1...v0.7.0) (2026-12-27)
+
+
+### Features
+
+* **writing:** add a table by choosing its columns and rows ([#89](https://github.com/pockerman/qubit-notes/issues/89)) ([1092111](https://github.com/pockerman/qubit-notes/commit/10921113df8330f8fc4b5f0d10422b7a080a000c))
+
 ## [0.6.1](https://github.com/pockerman/qubit-notes/compare/v0.6.0...v0.6.1) (2026-12-17)
 
 
